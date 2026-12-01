@@ -170,6 +170,29 @@ THUMBNAIL_DEFAULT_FORMAT: Final[str] = "PNG"
 Default thumbnail image format.
 """
 
+THUMBNAIL_CACHE: Final[str | None] = None
+"""
+Alias of the Django cache (from `CACHES`) for thumbnail marks and locks. `None` disables it.
+
+With the cache:
+
+* the "thumbnail is saved" mark is kept in the cache, so the thumbnail storage is checked only
+  once per `THUMBNAIL_CACHE_TIMEOUT` (useful for remote storages like S3);
+* only one process makes a new thumbnail: the lock is taken with `cache.add`.
+
+Use a cache shared by all processes (Redis, Memcached, database) for the lock to work.
+"""
+
+THUMBNAIL_CACHE_TIMEOUT: Final[int | None] = 60 * 60 * 24 * 7
+"""
+Timeout (in seconds) of the "thumbnail is saved" mark in `THUMBNAIL_CACHE`. `None` means forever.
+"""
+
+THUMBNAIL_CACHE_LOCK_TIMEOUT: Final[int] = 60
+"""
+Timeout (in seconds) of the thumbnail generation lock in `THUMBNAIL_CACHE`.
+"""
+
 
 # PROTECTED ########################################################################################
 

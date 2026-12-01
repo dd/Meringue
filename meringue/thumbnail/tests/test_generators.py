@@ -48,6 +48,7 @@ class TestThumbnailer:
     def test_get_thumbnail_returns_thumbnail_image(self, tmp_image_path):
         storage = mock.MagicMock()
         storage.path.return_value = Path("/tmp/nonexistent_thumb.png")
+        storage.exists.return_value = False
         t = Thumbnailer(tmp_image_path, job_chain=["s:50x50", "resize"], storage=storage)
         result = t.get_thumbnail("PNG")
         assert result.out_format == "PNG"
@@ -59,3 +60,4 @@ class TestThumbnailer:
         t = Thumbnailer(tmp_image_path, job_chain=["s:50x50", "resize"], storage=storage)
         result = t.get_thumbnail("PNG")
         assert result.source_image_path == tmp_image_path
+        assert result.source is t.source
