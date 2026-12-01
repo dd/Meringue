@@ -1,18 +1,23 @@
 import logging
+from collections.abc import Iterator
 from pathlib import Path
+from pathlib import PurePosixPath
+from typing import Any
 
 from rest_framework.fields import ImageField
 
 from meringue.thumbnail.constants import FORMATS_BY_EXTENSIONS
 from meringue.thumbnail.generators import DefaultThumbnailer
+from meringue.thumbnail.images import ThumbnailImage
 from meringue.thumbnail.shortcuts import _dummyimage
+from meringue.thumbnail.sources import ThumbnailSource
 
 
 logger = logging.getLogger("meringue.thumbnail")
 
 
 def get_format_from_path(path):
-    return FORMATS_BY_EXTENSIONS[path.suffix.lower()]
+    return FORMATS_BY_EXTENSIONS[PurePosixPath(str(path)).suffix.lower()]
 
 
 class BaseImageField(ImageField):
@@ -43,8 +48,27 @@ class MImageField(BaseImageField):
     Optimize image to represent them
     """
 
+    def get_thumbnail(self, path: Path | Any) -> ThumbnailImage:
+        """
+        Generates (if needed) and returns the thumbnail in the source image format.
+
+        Attributes:
+            path: Source image: a model `FieldFile` (any storage, including S3) or an
+                absolute local path.
+
+        Returns:
+            Thumbnail image.
+        """
+
+        source = ThumbnailSource.from_value(path)
+        thumbnail = DefaultThumbnailer(source, job_chain=self.job_chain)
+        return thumbnail.get_thumbnail(get_format_from_path(source.name))
+
     def to_representation(self, value):
         """
+        The source file is not read (and its existence is not checked) if the thumbnail is
+        already saved.
+
         TODO:
             * Add params to get_thumbnail for optimize images
         """
@@ -52,15 +76,10 @@ class MImageField(BaseImageField):
         if not value:
             return None
 
-        path = Path(value.path)
-
-        if path.exists():
-            thumbnail = DefaultThumbnailer(path, job_chain=self.job_chain)
-            optimized_image_url = thumbnail.get_thumbnail(get_format_from_path(path)).url
-            result = optimized_image_url
-
-        else:
-            logger.error("File `%s` not found", path)
+        try:
+            result = self.get_thumbnail(value).url
+        except FileNotFoundError:
+            logger.error("File `%s` not found", value.name)
             result = _dummyimage([])
 
         return result
@@ -143,9 +162,39 @@ class MImageSetField(ImageField):
             "field_component_name": None,
         }
 
+    def iter_thumbnails(
+        self,
+        path: Path | Any,
+    ) -> Iterator[tuple[int, ThumbnailImage, ThumbnailImage]]:
+        """
+        Generates (if needed) thumbnails for each dimension.
+
+        The source is read and decoded once for all dimensions, and each dimension is resized once
+        for both formats.
+
+        Attributes:
+            path: Source image: a model `FieldFile` (any storage, including S3) or an
+                absolute local path.
+
+        Yields:
+            Dimension, thumbnail in the source image format and WebP thumbnail.
+        """
+
+        source = ThumbnailSource.from_value(path)
+        original_format = get_format_from_path(source.name)
+
+        for dimension, job_chain in self.job_chains.items():
+            thumbnail = DefaultThumbnailer(source, job_chain=job_chain)
+            original = thumbnail.get_thumbnail(original_format)
+            webp_thumbnail = thumbnail.get_thumbnail("WEBP")
+            yield dimension, original, webp_thumbnail
+
     def to_representation(self, value):
         """
         Creates multiple images. Image with format as original image and webp.
+
+        The source file is not read (and its existence is not checked) if all thumbnails are
+        already saved.
 
         TODO:
             * Add params to get_thumbnail for optimize images
@@ -156,33 +205,29 @@ class MImageSetField(ImageField):
         if not value:
             return None
 
-        path = Path(value.path)
+        result = []
 
-        if not path.exists():
-            logger.error("File `%s` not found", path)
+        try:
+            for dimension, original, webp_thumbnail in self.iter_thumbnails(value):
+                if dimension == 1:
+                    result = [
+                        {"srcset": f"{webp_thumbnail.url} 1x", "type": webp_thumbnail.mimetype},
+                        {"srcset": f"{original.url} 1x", "type": original.mimetype},
+                    ]
+
+                else:
+                    result[0]["srcset"] = (
+                        f"{result[0]['srcset']}, {webp_thumbnail.url} {dimension}x"
+                    )
+                    result[1]["srcset"] = f"{result[1]['srcset']}, {original.url} {dimension}x"
+
+        except FileNotFoundError:
+            logger.error("File `%s` not found", value.name)
             return [
                 {
                     "url": _dummyimage(self.job_chains[1]),
                     "type": "image/png",
                 },
             ]
-
-        original_format = get_format_from_path(path)
-        result = []
-
-        for dimension, job_chain in self.job_chains.items():
-            thumbnail = DefaultThumbnailer(path, job_chain=job_chain)
-            original = thumbnail.get_thumbnail(original_format)
-            webp_thumbnail = thumbnail.get_thumbnail("WEBP")
-
-            if dimension == 1:
-                result = [
-                    {"srcset": f"{webp_thumbnail.url} 1x", "type": webp_thumbnail.mimetype},
-                    {"srcset": f"{original.url} 1x", "type": original.mimetype},
-                ]
-
-            else:
-                result[0]["srcset"] = f"{result[0]['srcset']}, {webp_thumbnail.url} {dimension}x"
-                result[1]["srcset"] = f"{result[1]['srcset']}, {original.url} {dimension}x"
 
         return result

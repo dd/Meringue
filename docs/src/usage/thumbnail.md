@@ -106,7 +106,7 @@ print(thumbnail.url)
 
 The source image (`image_path` argument) is a model `FieldFile` (it works with any storage, including S3) or an absolute local `Path`.
 
-The source image is read only if the thumbnail is not saved yet. It is read and decoded once per `FieldFile`, and every job chain is applied once for all output formats.
+The source image is read only if the thumbnail is not saved yet. It is read and decoded once per `FieldFile`, and every job chain is applied once for all output formats. So `MImageSetField` with two dimensions makes four thumbnails with one source read, one decode and two resizes.
 
 The returned thumbnail file name is based on the source image path and the job chain. Save options passed through `get_thumbnail()` or `Thumbnailer.get_thumbnail()` do not change the generated file name. Use `force=True` when you need to overwrite an existing thumbnail with different save options.
 
@@ -205,7 +205,7 @@ Thumbnails are saved to a separate storage configured via [THUMBNAIL_DIR][mering
 
 ### Remote source storages
 
-The `Thumbnailer` reads the source through `FieldFile.storage`, so it works with any storage, not only with local files. If [django-storages](https://django-storages.readthedocs.io/) with the S3 backend is installed, the S3 source is read with a single `GET` (`S3Storage.open()` makes `HEAD` + `GET`). django-storages is not required.
+The thumbnail fields and the `Thumbnailer` read the source through `FieldFile.storage`, so they work with any storage, not only with local files. If [django-storages](https://django-storages.readthedocs.io/) with the S3 backend is installed, the S3 source is read with a single `GET` (`S3Storage.open()` makes `HEAD` + `GET`). django-storages is not required.
 
 Several processes can write the same new thumbnail at the same time. S3 rejects parallel `PUT` of the same key with `OperationAborted`: such an error is logged as a warning and the usual thumbnail URL is returned.
 

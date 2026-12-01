@@ -19,6 +19,8 @@ import pytest
 from PIL import Image
 
 from meringue.thumbnail import sources
+from meringue.thumbnail.drf_fields import MImageField
+from meringue.thumbnail.drf_fields import MImageSetField
 from meringue.thumbnail.generators import Thumbnailer
 from meringue.thumbnail.images import ThumbnailImage
 from meringue.thumbnail.images import get_thumbnail_cache
@@ -372,3 +374,69 @@ def test_lock_is_released_on_error(source_storage, thumbnail_storage, thumbnail_
 def test_path_source_requires_absolute_path():
     with pytest.raises(AttributeError):
         ThumbnailSource(Path("relative.png"))
+
+
+# DRF FIELDS #######################################################################################
+
+
+IMAGE_SET_FIELD = MImageSetField(size=(10, 10), dimensions=(1, 2))
+
+
+def render_image_set(source_storage):
+    """`to_representation` with a fresh `FieldFile` (as in a new request)."""
+
+    return IMAGE_SET_FIELD.to_representation(FakeFieldFile(SOURCE_NAME, source_storage))
+
+
+def get_urls(representation):
+    return [url for item in representation for url in item["srcset"].split(", ")]
+
+
+def test_image_set_field_reads_and_decodes_source_once(
+    source_storage,
+    thumbnail_storage,
+    counters,
+):
+    """2 dimensions x 2 formats: one source read and decode, one resize per dimension."""
+
+    urls = get_urls(render_image_set(source_storage))
+
+    assert len(set(urls)) == 4
+    assert source_storage.calls == Counter({"open": 1})
+    assert counters["decode"].call_count == 1
+    assert counters["make_thumbnail"].call_count == 2
+    assert thumbnail_storage.calls == Counter({"exists": 4, "save": 4})
+
+    source_storage.calls.clear()
+    thumbnail_storage.calls.clear()
+    assert get_urls(render_image_set(source_storage)) == urls
+    assert source_storage.calls == Counter()
+    assert thumbnail_storage.calls == Counter({"exists": 4})
+
+
+def test_fields_of_one_field_file_share_source(source_storage, thumbnail_storage, counters):
+    """Several serializer fields of one `FieldFile` read and decode the source once."""
+
+    field_file = FakeFieldFile(SOURCE_NAME, source_storage)
+
+    MImageField(size=(5, 5)).to_representation(field_file)
+    IMAGE_SET_FIELD.to_representation(field_file)
+
+    assert source_storage.calls == Counter({"open": 1})
+    assert counters["decode"].call_count == 1
+    assert thumbnail_storage.calls == Counter({"exists": 5, "save": 5})
+
+
+def test_missing_source_returns_dummy(thumbnail_storage):
+    result = render_image_set(CountingStorage())
+
+    assert len(result) == 1
+    assert "url" in result[0]
+    assert thumbnail_storage.calls == Counter({"exists": 1})
+
+
+def test_s3_missing_source_returns_dummy(thumbnail_storage):
+    result = render_image_set(FakeS3Storage())
+
+    assert len(result) == 1
+    assert "url" in result[0]
