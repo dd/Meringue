@@ -14,7 +14,19 @@ logger = logging.getLogger("meringue.thumbnail")
 
 
 class BaseImageField(ImageField):
-    def __init__(self, size=None, job_chain=None, **kwargs):
+    def __init__(self, size=None, job_chain=None, locked_dummy=True, **kwargs):
+        """
+        Attributes:
+            size: Thumbnail size.
+            job_chain: Thumbnail job chain (instead of `size`).
+            locked_dummy: Return the dummy image instead of the thumbnail URL while the thumbnail
+                is being made by another process (the file may not exist yet, and the browser
+                could cache a broken URL).
+            **kwargs: `ImageField` params.
+        """
+
+        self.locked_dummy = locked_dummy
+
         if bool(size) and bool(job_chain):
             msg = "Need to set `size` or `job_chain` attribute (not both)."
             raise ValueError(msg)
@@ -71,14 +83,21 @@ class MImageField(BaseImageField):
             return None
 
         try:
-            result = self.get_thumbnail(value).url
+            thumbnail = self.get_thumbnail(value)
+            url = thumbnail.url
+
         except FileNotFoundError:
             logger.error("File `%s` not found", value.name)
             result = _dummyimage([])
+
         except Exception:
             # one broken image must not break the whole serializer response
             logger.exception("Failed to make a thumbnail for image `%s`", value.name)
             result = _dummyimage([])
+
+        else:
+            locked = thumbnail.locked and self.locked_dummy
+            result = _dummyimage([]) if locked else url
 
         return result
 
@@ -97,8 +116,23 @@ class MImageSetField(ImageField):
         dimensions=(1, 2),
         base_job_chain=None,
         job_chains=None,
+        locked_dummy=True,
         **kwargs,
     ):
+        """
+        Attributes:
+            size: Thumbnail size for the 1x dimension.
+            dimensions: Dimensions (pixel densities).
+            base_job_chain: Job chain after the size (`rm:cover, resize, crop` by default).
+            job_chains: Job chains by dimensions (instead of `size`).
+            locked_dummy: Return the dummy image instead of the thumbnail set while any thumbnail
+                is being made by another process (the file may not exist yet, and the browser
+                could cache a broken URL).
+            **kwargs: `ImageField` params.
+        """
+
+        self.locked_dummy = locked_dummy
+
         if size and job_chains:
             msg = "Need to set 'size' or 'job_chains' attribute (not both)."
             raise ValueError(msg)
@@ -216,6 +250,9 @@ class MImageSetField(ImageField):
 
         try:
             for dimension, original, webp_thumbnail in self.iter_thumbnails(value):
+                if self.locked_dummy and (original.locked or webp_thumbnail.locked):
+                    return self.get_dummy_representation()
+
                 if dimension == 1:
                     result = [
                         {"srcset": f"{webp_thumbnail.url} 1x", "type": webp_thumbnail.mimetype},

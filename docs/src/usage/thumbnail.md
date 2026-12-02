@@ -232,6 +232,15 @@ MERINGUE = {
 !!! warning
     If thumbnails are deleted from the storage, clear the cache too: the URL of a marked thumbnail is returned without checking the storage until the mark expires.
 
+While a thumbnail is being made by another process (the lock is taken, or S3 returned `OperationAborted` for a parallel `PUT`), the thumbnail file may not exist yet, and a browser could cache its URL as broken. So the thumbnail fields and the `get_thumbnail` shortcut return the dummy image instead (`MImageSetField` returns the dummy for the whole set if any of its thumbnails is not ready). The dummy has another URL, so the real thumbnail is shown on the next request. Turn it off where the URL is needed in advance:
+
+```python
+MImageSetField(size=(300, 200), locked_dummy=False)
+get_thumbnail(product.image, job_chain, locked_dummy=False)
+```
+
+When the `Thumbnailer` is used directly, check [ThumbnailImage.locked][meringue.thumbnail.images.ThumbnailImage.locked].
+
 
 ## Image optimization
 

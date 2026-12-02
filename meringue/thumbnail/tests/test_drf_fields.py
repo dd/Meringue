@@ -92,7 +92,7 @@ class TestMImageFieldRepresentation:
     def test_existing_file(self, mock_thumbnailer_cls, media_storage, tmp_path):
         (tmp_path / "photo.png").write_bytes(b"fake")
 
-        mock_thumbnail = MagicMock()
+        mock_thumbnail = MagicMock(locked=False)
         mock_thumbnail.url = "/media/thumb.png"
         mock_thumbnailer_cls.return_value.get_thumbnail.return_value = mock_thumbnail
 
@@ -146,11 +146,11 @@ class TestMImageSetFieldRepresentation:
     def test_existing_file(self, mock_thumbnailer_cls, media_storage, tmp_path):
         (tmp_path / "photo.png").write_bytes(b"fake")
 
-        mock_original = MagicMock()
+        mock_original = MagicMock(locked=False)
         mock_original.url = "/media/original.png"
         mock_original.mimetype = "image/png"
 
-        mock_webp = MagicMock()
+        mock_webp = MagicMock(locked=False)
         mock_webp.url = "/media/thumb.webp"
         mock_webp.mimetype = "image/webp"
 

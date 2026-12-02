@@ -277,6 +277,7 @@ def test_operation_aborted_is_logged(source_storage, thumbnail_storage, caplog):
         thumbnail = thumbnailer.get_thumbnail("PNG")
 
     assert thumbnail.url == f"/thumbnail/{thumbnail.name}"
+    assert thumbnail.locked is True
     assert "is being written by another process" in caplog.text
 
 
@@ -344,6 +345,7 @@ def test_locked_thumbnail_is_not_made(source_storage, thumbnail_storage, thumbna
 
     assert thumbnail.url == f"/thumbnail/{thumbnail.name}"
     assert thumbnail.saved is False
+    assert thumbnail.locked is True
     assert source_storage.calls == Counter()
     assert thumbnail_storage.calls == Counter({"exists": 1})
     assert thumbnail_cache.get(lock_key) is True
@@ -354,6 +356,7 @@ def test_lock_is_released(source_storage, thumbnail_storage, thumbnail_cache):
     thumbnail = Thumbnailer(field_file, job_chain=["resize"]).get_thumbnail("PNG")
 
     assert thumbnail.saved is True
+    assert thumbnail.locked is False
     assert thumbnail_cache.get(thumbnail.lock_key) is None
     assert thumbnail_cache.get(thumbnail.cache_key) is True
 

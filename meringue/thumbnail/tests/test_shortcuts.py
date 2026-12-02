@@ -41,7 +41,7 @@ class TestGetThumbnail:
         with mock.patch(
             "meringue.thumbnail.shortcuts.DefaultThumbnailer"
         ) as MockThumbnailer:
-            mock_thumbnail = mock.MagicMock()
+            mock_thumbnail = mock.MagicMock(locked=False)
             mock_thumbnail.url = "/media/thumbnail/test.png"
             MockThumbnailer.return_value.get_thumbnail.return_value = mock_thumbnail
 

@@ -20,7 +20,6 @@ from meringue.thumbnail.sources import get_client_error_code
 from meringue.thumbnail.storage import default_storage
 from meringue.thumbnail.types import JobChainType
 
-
 logger = logging.getLogger("meringue.thumbnail")
 
 
@@ -79,6 +78,11 @@ class ThumbnailImage:
         self.image = image
         self.storage = storage or default_storage
         self._saved = None
+        self.locked = False
+        """
+        The thumbnail is being made or written by another process (the lock in `THUMBNAIL_CACHE`
+        is taken or S3 returned `OperationAborted`): the file may not exist yet.
+        """
 
     @property
     def name(self) -> Path:
@@ -222,7 +226,8 @@ class ThumbnailImage:
         Save image to storage.
 
         With `THUMBNAIL_CACHE` only one process makes a thumbnail: the lock is taken with
-        `cache.add`, and the others return without making it (the thumbnail URL is the same).
+        `cache.add`, and the others return without making it (the thumbnail URL is the same, but
+        the file may not exist yet, see [locked][meringue.thumbnail.images.ThumbnailImage.locked]).
 
         Several processes can write the same new thumbnail at the same time. S3 rejects parallel
         PUT of the same key with `OperationAborted`: the other process is already writing the same
@@ -241,6 +246,7 @@ class ThumbnailImage:
         lock_timeout = m_settings.THUMBNAIL_CACHE_LOCK_TIMEOUT
         if cache is not None and not cache.add(self.lock_key, True, lock_timeout):
             logger.debug("Thumbnail `%s` is being made by another process", self.name)
+            self.locked = True
             return
 
         try:
@@ -250,6 +256,7 @@ class ThumbnailImage:
                 raise
 
             logger.warning("Thumbnail `%s` is being written by another process", self.name)
+            self.locked = True
             return
         finally:
             if cache is not None:

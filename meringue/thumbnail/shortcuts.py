@@ -50,6 +50,7 @@ def get_thumbnail(
     file_path: Path | ThumbnailSource | Any,
     job_chain: JobChainType,
     out_format: str = m_settings.THUMBNAIL_DEFAULT_FORMAT,
+    locked_dummy: bool = True,
     **kwargs,
 ) -> str:
     """
@@ -60,6 +61,8 @@ def get_thumbnail(
             absolute local path.
         job_chain: Thumbnail job chain.
         format: Output image format.
+        locked_dummy: Return the dummy image url instead of the thumbnail url while the thumbnail
+            is being made by another process (the file may not exist yet).
         **kwargs: Output image save extra params.
 
     Returns:
@@ -74,7 +77,12 @@ def get_thumbnail(
 
     try:
         thumbnailer = DefaultThumbnailer(file_path, job_chain=job_chain)
-        return thumbnailer.get_thumbnail(out_format, **kwargs).url
+        thumbnail = thumbnailer.get_thumbnail(out_format, **kwargs)
+
+        if thumbnail.locked and locked_dummy:
+            return _dummyimage(job_chain)
+
+        return thumbnail.url
     except FileNotFoundError:
         logger.error("File `%s` not found.", source_name)
         return _dummyimage(job_chain)

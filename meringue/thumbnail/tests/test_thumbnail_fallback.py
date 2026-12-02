@@ -186,3 +186,15 @@ def test_shortcut_missing_source_without_traceback(thumbnail_storage, caplog):  
     assert result == _dummyimage(job_chain)
     [record] = error_records(caplog)
     assert record.exc_info is None
+
+
+def test_image_field_url_error(source_storage, thumbnail_storage, caplog):  # noqa: F811
+    """An error while building the thumbnail URL also gives the dummy."""
+
+    error = ClientError("NoCredentials")
+
+    with mock.patch.object(thumbnail_storage, "url", side_effect=error):
+        result = IMAGE_FIELD.to_representation(FakeFieldFile(SOURCE_NAME, source_storage))
+
+    assert result == _dummyimage([])
+    assert error_records(caplog)[0].exc_info is not None
