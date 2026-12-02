@@ -28,6 +28,43 @@ class TestDummyImage:
         assert url == "/static/images/noise.png"
 
 
+class TestDummyImageUrlSetting:
+    @override_settings(DEBUG=False, STATIC_URL="/static/", MERINGUE={})
+    def test_default_is_static_noise(self):
+        assert get_dummy_image_url(["s:10x20"]) == "/static/images/noise.png"
+
+    @override_settings(DEBUG=False, MERINGUE={"THUMBNAIL_DUMMYIMAGE_URL": "/img/no-image.svg"})
+    def test_custom_url(self):
+        assert get_dummy_image_url(["s:10x20"]) == "/img/no-image.svg"
+
+    @override_settings(
+        DEBUG=False,
+        STATIC_URL="/cdn/",
+        MERINGUE={"THUMBNAIL_DUMMYIMAGE_URL": "{static_url}img/no-image.svg"},
+    )
+    def test_static_url_placeholder(self):
+        assert get_dummy_image_url() == "/cdn/img/no-image.svg"
+
+    def test_static_url_is_read_on_call(self):
+        with override_settings(DEBUG=False, STATIC_URL="/a/", MERINGUE={}):
+            assert get_dummy_image_url() == "/a/images/noise.png"
+
+        with override_settings(DEBUG=False, STATIC_URL="/b/", MERINGUE={}):
+            assert get_dummy_image_url() == "/b/images/noise.png"
+
+    @override_settings(
+        DEBUG=False,
+        MERINGUE={"THUMBNAIL_DUMMYIMAGE_URL": "https://cdn.test/{width}x{height}.png"},
+    )
+    def test_custom_url_with_size(self):
+        assert get_dummy_image_url(["s:10x20", "resize"]) == "https://cdn.test/10x20.png"
+        assert get_dummy_image_url() == "https://cdn.test/42x42.png"
+
+    @override_settings(DEBUG=True, MERINGUE={"THUMBNAIL_DUMMYIMAGE_URL": "/img/no-image.svg"})
+    def test_debug_uses_template(self):
+        assert "dummyimage.com/10x20" in get_dummy_image_url(["s:10x20"])
+
+
 class TestDummyImageModule:
     def test_shortcuts_reexport(self):
         from meringue.thumbnail import shortcuts

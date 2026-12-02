@@ -107,7 +107,17 @@ The `Thumbnailer` and `ThumbnailImage` themselves never return the dummy: they r
 The dummy URL depends on `DEBUG`:
 
 * `DEBUG = True` — the URL is made from [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] (`//dummyimage.com/{width}x{height}/9e9e9e/424242.png` by default). The size is taken from the last `s:<width>x<height>` of the job chain (`42x42` if there is none), so the dummy has the size of the thumbnail and the layout does not break;
-* `DEBUG = False` — `{STATIC_URL}images/noise.png` is returned, so the project must provide `images/noise.png` in its static files.
+* `DEBUG = False` — the URL is made from [THUMBNAIL_DUMMYIMAGE_URL][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_URL] (`{static_url}images/noise.png` by default, so the project must provide `images/noise.png` in its static files).
+
+Both settings support `{static_url}` (`STATIC_URL` at the moment of the call), `{width}` and `{height}` placeholders.
+
+```python title="settings.py"
+MERINGUE = {
+    "THUMBNAIL_DUMMYIMAGE_URL": "{static_url}img/no-image.svg",
+    # or a service that makes a dummy of the thumbnail size
+    # "THUMBNAIL_DUMMYIMAGE_URL": "https://cdn.example.com/dummy/{width}x{height}.png",
+}
+```
 
 Use `get_dummy_image_url` to return the same dummy from your own shortcuts, fields or views:
 
@@ -355,4 +365,5 @@ The thumbnail system is highly customizable through settings:
 * [THUMBNAIL_SAVE_PARAMS_BY_FORMAT][meringue.conf.default_settings.THUMBNAIL_SAVE_PARAMS_BY_FORMAT] — format-specific save parameters (e.g., JPEG quality).
 * [THUMBNAIL_IMAGE_OPTIMIZE_HANDLER][meringue.conf.default_settings.THUMBNAIL_IMAGE_OPTIMIZE_HANDLER] — in-memory optimization hook called before saving thumbnail to storage. It must return an in-memory image file.
 * [THUMBNAIL_OPTIMIZERS][meringue.conf.default_settings.THUMBNAIL_OPTIMIZERS] — built-in thumbnail optimizer settings.
-* [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] — template for dummy image URL when source file is not found.
+* [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] — dummy image URL template in `DEBUG` mode.
+* [THUMBNAIL_DUMMYIMAGE_URL][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_URL] — dummy image URL when `DEBUG` is off.

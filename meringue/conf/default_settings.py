@@ -162,7 +162,24 @@ Example:
 
 THUMBNAIL_DUMMYIMAGE_TEMPLATE: Final[str] = "//dummyimage.com/{width}x{height}/9e9e9e/424242.png"
 """
-Template for dummy image URL. Supports `{width}` and `{height}` placeholders.
+Template for dummy image URL in `DEBUG` mode. Supports `{static_url}`, `{width}` and `{height}`
+placeholders (`STATIC_URL` and the final size of the thumbnail job chain).
+"""
+
+THUMBNAIL_DUMMYIMAGE_URL: Final[str] = "{static_url}images/noise.png"
+"""
+Dummy image URL when `DEBUG` is off (see
+[get_dummy_image_url][meringue.thumbnail.dummy.get_dummy_image_url]).
+Supports `{static_url}` (`STATIC_URL` at the moment of the call), `{width}` and `{height}`
+(the final size of the thumbnail job chain) placeholders.
+The default `images/noise.png` must be in the project static files.
+
+Examples:
+    ```python
+    MERINGUE = {
+        "THUMBNAIL_DUMMYIMAGE_URL": "{static_url}img/no-image.svg",
+    }
+    ```
 """
 
 THUMBNAIL_DEFAULT_FORMAT: Final[str] = "PNG"
