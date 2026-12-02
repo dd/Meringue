@@ -2,6 +2,51 @@
 
 
 
+<a name="1.7.0"></a>
+## 1.7.0 (2026-12-02)
+
+### Added
+
+- ✨ (thumbnail): Add THUMBNAIL_DUMMYIMAGE_URL setting [[ae830cf](https://github.com/dd/Meringue/commit/ae830cfeb76f992634b6c451bbb3efbbb705f352)]
+- ✨ (thumbnail): Make the dummy image url helper public [[c66952f](https://github.com/dd/Meringue/commit/c66952fcf1e0976595aed5f10989822779311e92)]
+- ✨ (thumbnail): Return dummy image while thumbnail is made by another process [[ccdfaac](https://github.com/dd/Meringue/commit/ccdfaac8bbd71e15d9e5431406de147845d646a1)]
+- ✅ Add tests for uncovered source, api utils and settings code [[43a00cf](https://github.com/dd/Meringue/commit/43a00cfc7a5fd8974ef522f15162cea3065bbede)]
+- ✅ (core): Add frontend_link error and filter tests [[e95de11](https://github.com/dd/Meringue/commit/e95de114f75cf77248dd84b441d8f9bfa384dd26)]
+- ✨ (core): Add add_params_to_url util and template filter [[f80fc4c](https://github.com/dd/Meringue/commit/f80fc4c864007b666fff3ae67acc28a70a94905b)]
+- ✨ (thumbnail): Support remote storages in DRF image fields [[59c5942](https://github.com/dd/Meringue/commit/59c5942c721b9b608b260d71c9752b907fa94771)]
+- ✨ (thumbnail): Read sources through storage, add S3 support and optional cache [[34b17e7](https://github.com/dd/Meringue/commit/34b17e723dd9c761d2dc17ad78855f146d0c596a)]
+- ✨ (core): Add frontend_link template tag [[b4cbd99](https://github.com/dd/Meringue/commit/b4cbd99439b2d35b34152b536c820e5cbbada945)]
+
+### Changed
+
+- ♻️ (thumbnail): Detect source format in ThumbnailSource [[5b1350c](https://github.com/dd/Meringue/commit/5b1350c4edc139590b1b8c19bd62abf54a9485dd)]
+- ⬆️ (docs): Upgrade mkdocstrings to 1.0.8 [[12a3093](https://github.com/dd/Meringue/commit/12a3093d0804e0e751fb2cdcdaa4bff13565881c)]
+- 🔧 Update mailmap [[a33a8c4](https://github.com/dd/Meringue/commit/a33a8c42a26c6c3077281a44b289a7e1108fdb55)]
+- 🔧 Update gitignore [[714f1e7](https://github.com/dd/Meringue/commit/714f1e7bd9f15575bd5be2391b2f9a080a8a7d81)]
+
+### Removed
+
+- 🔥 (core): Remove unreachable check in advisory lock args [[ceff64a](https://github.com/dd/Meringue/commit/ceff64a7abfcfcc609eb01205cc51928727e9c85)]
+
+### Fixed
+
+- 💚 (CI/CD): Run tests on pull requests to next [[cf4227f](https://github.com/dd/Meringue/commit/cf4227f9fd7b382b4f7675d5be231e986d371015)]
+- 💚 (CI/CD): Pin Django minor versions in test matrix, add Django 6.1 and DRF 3.18 [[204e130](https://github.com/dd/Meringue/commit/204e1303132377a62b55bbe40870d2ef6cb5a0a4)]
+- 🐛 (thumbnail): Read default storage options from settings, run storage tests on all Django versions [[d95f2e9](https://github.com/dd/Meringue/commit/d95f2e9c979b76a2320e1d614cc7dbf1986c8122)]
+- 🐛 (thumbnail): Fix thumbnail storage for django-storages S3 [[bc729e1](https://github.com/dd/Meringue/commit/bc729e13a6a84f44dded2a5df319a698c3c8fa97)]
+- 💚 (CI/CD): Build docs from the released branch [[b26cb4d](https://github.com/dd/Meringue/commit/b26cb4d88f2e3789135639954db1983f3621a9c5)]
+
+### Miscellaneous
+
+-  Merge pull request [#25](https://github.com/dd/Meringue/issues/25) from dd/next [[e205f34](https://github.com/dd/Meringue/commit/e205f3402d1b26f2dedf47ca9f19c1edafef1d67)]
+-  Merge branch &#x27;next&#x27; of github.com:dd/Meringue into next [[5856863](https://github.com/dd/Meringue/commit/5856863ddbcda66b284c9ee6bd8879694c466ecd)]
+- 🥅 (thumbnail): Return dummy image on any thumbnail error [[d552207](https://github.com/dd/Meringue/commit/d5522071a03d0ca12d32806c019dd7710080959b)]
+-  Merge branch &#x27;dev&#x27; into next [[9d15adf](https://github.com/dd/Meringue/commit/9d15adf4a4676c6011a58157885746148521d104)]
+-  Merge remote-tracking branch &#x27;origin/master&#x27; into dev [[8312dd2](https://github.com/dd/Meringue/commit/8312dd2b9075ba49637ed9487decd9f8589226f6)]
+-  Merge branch &#x27;next&#x27; of github.com:dd/Meringue into next [[dd3c10a](https://github.com/dd/Meringue/commit/dd3c10a78ad0dd777d28ba45f59cf2935e6b7289)]
+-  Merge pull request [#23](https://github.com/dd/Meringue/issues/23) from dd/feature/s3 [[46b8321](https://github.com/dd/Meringue/commit/46b8321f0bec58e86dce4213e9ac467963ff732a)]
+
+
 <a name="1.6.0"></a>
 ## 1.6.0 (2026-07-09)
 
