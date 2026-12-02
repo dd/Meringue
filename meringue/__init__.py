@@ -1,4 +1,4 @@
-__version__ = "1.7.0-rc.3"
+__version__ = "1.7.0-rc.4"
 """
 To update the version, use [hatch version](https://hatch.pypa.io/latest/version/#updating)
 
