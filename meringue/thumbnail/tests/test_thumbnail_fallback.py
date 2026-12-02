@@ -10,7 +10,7 @@ import pytest
 
 from meringue.thumbnail.drf_fields import MImageField
 from meringue.thumbnail.drf_fields import MImageSetField
-from meringue.thumbnail.shortcuts import _dummyimage
+from meringue.thumbnail.dummy import get_dummy_image_url
 from meringue.thumbnail.shortcuts import get_thumbnail
 from meringue.thumbnail.tests.test_storage_access import SOURCE_NAME
 from meringue.thumbnail.tests.test_storage_access import ClientError
@@ -26,7 +26,7 @@ IMAGE_SET_FIELD = MImageSetField(size=(10, 10), dimensions=(1, 2))
 
 
 def image_set_dummy():
-    return [{"url": _dummyimage(IMAGE_SET_FIELD.job_chains[1]), "type": "image/png"}]
+    return [{"url": get_dummy_image_url(IMAGE_SET_FIELD.job_chains[1]), "type": "image/png"}]
 
 
 def error_records(caplog):
@@ -54,7 +54,7 @@ def access_denied_s3_storage():
 def test_image_field_broken_source(broken_storage, thumbnail_storage, caplog):  # noqa: F811
     result = IMAGE_FIELD.to_representation(FakeFieldFile(SOURCE_NAME, broken_storage))
 
-    assert result == _dummyimage([])
+    assert result == get_dummy_image_url()
     [record] = error_records(caplog)
     assert SOURCE_NAME in record.getMessage()
     assert record.exc_info is not None  # traceback is logged
@@ -83,7 +83,7 @@ def test_s3_access_denied_on_read(
 ):
     result = field.to_representation(FakeFieldFile(SOURCE_NAME, access_denied_s3_storage))
 
-    assert result == (image_set_dummy() if dummy else _dummyimage([]))
+    assert result == (image_set_dummy() if dummy else get_dummy_image_url())
     [record] = error_records(caplog)
     assert record.exc_info[0] is ClientError
 
@@ -99,7 +99,7 @@ def test_error_on_thumbnail_save(
     with mock.patch.object(thumbnail_storage, "_save", side_effect=ClientError("AccessDenied")):
         result = field.to_representation(FakeFieldFile(SOURCE_NAME, source_storage))
 
-    assert result == (image_set_dummy() if dummy else _dummyimage([]))
+    assert result == (image_set_dummy() if dummy else get_dummy_image_url())
     [record] = error_records(caplog)
     assert record.exc_info is not None
 
@@ -107,7 +107,9 @@ def test_error_on_thumbnail_save(
 def test_wrong_job_chain(source_storage, thumbnail_storage, caplog):  # noqa: F811
     field = MImageField(job_chain=["no_such_action"])
 
-    assert field.to_representation(FakeFieldFile(SOURCE_NAME, source_storage)) == _dummyimage([])
+    assert (
+        field.to_representation(FakeFieldFile(SOURCE_NAME, source_storage)) == get_dummy_image_url()
+    )
     assert error_records(caplog)[0].exc_info is not None
 
 
@@ -123,7 +125,7 @@ def test_missing_source_is_logged_without_traceback(
 ):
     result = field.to_representation(FakeFieldFile(SOURCE_NAME, CountingStorage()))
 
-    assert result == (image_set_dummy() if dummy else _dummyimage([]))
+    assert result == (image_set_dummy() if dummy else get_dummy_image_url())
     [record] = error_records(caplog)
     assert record.getMessage() == f"File `{SOURCE_NAME}` not found"
     assert record.exc_info is None
@@ -163,7 +165,7 @@ def test_shortcut_broken_source(broken_storage, thumbnail_storage, caplog):  # n
 
     result = get_thumbnail(FakeFieldFile(SOURCE_NAME, broken_storage), job_chain)
 
-    assert result == _dummyimage(job_chain)
+    assert result == get_dummy_image_url(job_chain)
     [record] = error_records(caplog)
     assert SOURCE_NAME in record.getMessage()
     assert record.exc_info is not None
@@ -174,7 +176,7 @@ def test_shortcut_broken_local_file(tmp_path, thumbnail_storage, caplog):  # noq
     path.write_bytes(b"definitely not an image")
     job_chain = ["s:10x10", "resize"]
 
-    assert get_thumbnail(path, job_chain) == _dummyimage(job_chain)
+    assert get_thumbnail(path, job_chain) == get_dummy_image_url(job_chain)
     assert error_records(caplog)[0].exc_info is not None
 
 
@@ -183,7 +185,7 @@ def test_shortcut_missing_source_without_traceback(thumbnail_storage, caplog):  
 
     result = get_thumbnail(FakeFieldFile(SOURCE_NAME, CountingStorage()), job_chain)
 
-    assert result == _dummyimage(job_chain)
+    assert result == get_dummy_image_url(job_chain)
     [record] = error_records(caplog)
     assert record.exc_info is None
 
@@ -196,5 +198,5 @@ def test_image_field_url_error(source_storage, thumbnail_storage, caplog):  # no
     with mock.patch.object(thumbnail_storage, "url", side_effect=error):
         result = IMAGE_FIELD.to_representation(FakeFieldFile(SOURCE_NAME, source_storage))
 
-    assert result == _dummyimage([])
+    assert result == get_dummy_image_url()
     assert error_records(caplog)[0].exc_info is not None

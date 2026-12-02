@@ -108,7 +108,7 @@ class TestMImageFieldRepresentation:
         assert mock_thumbnailer_cls.call_args.kwargs == {"job_chain": field.job_chain}
         mock_thumbnailer_cls.return_value.get_thumbnail.assert_called_once_with("PNG")
 
-    @patch("meringue.thumbnail.drf_fields._dummyimage")
+    @patch("meringue.thumbnail.drf_fields.get_dummy_image_url")
     def test_missing_file(self, mock_dummyimage, media_storage):
         mock_dummyimage.return_value = "//dummyimage.com/42x42"
 
@@ -119,7 +119,7 @@ class TestMImageFieldRepresentation:
             result = field.to_representation(value)
 
         assert result == "//dummyimage.com/42x42"
-        mock_dummyimage.assert_called_once_with([])
+        mock_dummyimage.assert_called_once_with()
 
 
 class TestMImageSetFieldRepresentation:
@@ -128,7 +128,7 @@ class TestMImageSetFieldRepresentation:
         assert field.to_representation(None) is None
         assert field.to_representation("") is None
 
-    @patch("meringue.thumbnail.drf_fields._dummyimage")
+    @patch("meringue.thumbnail.drf_fields.get_dummy_image_url")
     def test_missing_file(self, mock_dummyimage, media_storage):
         mock_dummyimage.return_value = "//dummyimage.com/100x100"
 

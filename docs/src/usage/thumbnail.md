@@ -89,6 +89,48 @@ url = get_thumbnail(
 ```
 
 
+If a thumbnail can't be made or is not ready yet, the shortcut returns a [dummy image](#dummy-image) URL instead.
+
+
+### Dummy image
+
+One broken or missing image must not break the whole page or API response, so the thumbnail fields (`MImageField`, `MImageSetField`), the `get_thumbnail` shortcut and the `thumbnail` template filter never raise thumbnail errors. Instead they return the URL of a dummy image made by [get_dummy_image_url][meringue.thumbnail.dummy.get_dummy_image_url]:
+
+* **the source file does not exist** — logged as `ERROR` without a traceback;
+* **any other thumbnail error** (a broken source image, a storage or S3 error, a wrong job chain, etc.) — logged as `ERROR` with the traceback and the source file name;
+* **the thumbnail is being made by another process** (see [Cache](#cache)) — not an error, logged as `DEBUG`; it can be turned off with `locked_dummy=False`.
+
+`MImageSetField` returns the dummy for the whole set (`[{"url": ..., "type": "image/png"}]`) instead of a partially filled `srcset`.
+
+The `Thumbnailer` and `ThumbnailImage` themselves never return the dummy: they raise exceptions (or set [ThumbnailImage.locked][meringue.thumbnail.images.ThumbnailImage.locked]), so the calling code decides what to do.
+
+The dummy URL depends on `DEBUG`:
+
+* `DEBUG = True` — the URL is made from [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] (`//dummyimage.com/{width}x{height}/9e9e9e/424242.png` by default). The size is taken from the last `s:<width>x<height>` of the job chain (`42x42` if there is none), so the dummy has the size of the thumbnail and the layout does not break;
+* `DEBUG = False` — `{STATIC_URL}images/noise.png` is returned, so the project must provide `images/noise.png` in its static files.
+
+Use `get_dummy_image_url` to return the same dummy from your own shortcuts, fields or views:
+
+```python
+from meringue.thumbnail.generators import DefaultThumbnailer
+from meringue.thumbnail.dummy import get_dummy_image_url
+
+job_chain = ["s:300x200", "rm:cover", "resize", "crop"]
+
+try:
+    thumbnail = DefaultThumbnailer(product.image, job_chain=job_chain).get_thumbnail("WEBP")
+    url = get_dummy_image_url(job_chain) if thumbnail.locked else thumbnail.url
+except Exception:
+    logger.exception("Failed to make a thumbnail for `%s`", product.image.name)
+    url = get_dummy_image_url(job_chain)
+```
+
+The `job_chain` argument is optional; it is used only to get the dummy size in `DEBUG` mode.
+
+!!! note
+    `_dummyimage` is a deprecated alias of `get_dummy_image_url` and will be removed in the future.
+
+
 ### Thumbnailer
 
 For more control, you can use the [Thumbnailer][meringue.thumbnail.generators.Thumbnailer] directly:

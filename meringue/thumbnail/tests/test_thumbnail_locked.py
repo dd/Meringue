@@ -11,7 +11,7 @@ import pytest
 from meringue.thumbnail.drf_fields import MImageField
 from meringue.thumbnail.drf_fields import MImageSetField
 from meringue.thumbnail.images import ThumbnailImage
-from meringue.thumbnail.shortcuts import _dummyimage
+from meringue.thumbnail.dummy import get_dummy_image_url
 from meringue.thumbnail.shortcuts import get_thumbnail
 from meringue.thumbnail.sources import ThumbnailSource
 from meringue.thumbnail.tests.test_storage_access import SOURCE_NAME
@@ -41,7 +41,7 @@ def test_image_field_locked(field_file, thumbnail_storage, thumbnail_cache):  # 
     field = MImageField(size=(10, 10))
     lock(thumbnail_cache, field_file, field.job_chain)
 
-    assert field.to_representation(field_file) == _dummyimage([])
+    assert field.to_representation(field_file) == get_dummy_image_url()
     assert thumbnail_storage.calls["save"] == 0
 
 
@@ -62,7 +62,7 @@ def test_image_field_operation_aborted(field_file, thumbnail_storage):  # noqa: 
     with mock.patch.object(thumbnail_storage, "_save", side_effect=error):
         result = MImageField(size=(10, 10)).to_representation(field_file)
 
-    assert result == _dummyimage([])
+    assert result == get_dummy_image_url()
 
 
 # MImageSetField ###################################################################################
@@ -80,7 +80,7 @@ def test_image_set_field_one_thumbnail_locked(
 
     result = field.to_representation(field_file)
 
-    assert result == [{"url": _dummyimage(field.job_chains[1]), "type": "image/png"}]
+    assert result == [{"url": get_dummy_image_url(field.job_chains[1]), "type": "image/png"}]
 
 
 def test_image_set_field_locked_dummy_off(
@@ -103,7 +103,7 @@ def test_image_set_field_locked_dummy_off(
 def test_shortcut_locked(field_file, thumbnail_storage, thumbnail_cache):  # noqa: F811
     lock(thumbnail_cache, field_file, JOB_CHAIN, "PNG")
 
-    assert get_thumbnail(field_file, JOB_CHAIN, "PNG") == _dummyimage(JOB_CHAIN)
+    assert get_thumbnail(field_file, JOB_CHAIN, "PNG") == get_dummy_image_url(JOB_CHAIN)
 
 
 def test_shortcut_locked_dummy_off(field_file, thumbnail_storage, thumbnail_cache):  # noqa: F811

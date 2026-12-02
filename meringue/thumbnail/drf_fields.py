@@ -7,7 +7,7 @@ from rest_framework.fields import ImageField
 
 from meringue.thumbnail.generators import DefaultThumbnailer
 from meringue.thumbnail.images import ThumbnailImage
-from meringue.thumbnail.shortcuts import _dummyimage
+from meringue.thumbnail.dummy import get_dummy_image_url
 from meringue.thumbnail.sources import ThumbnailSource
 
 logger = logging.getLogger("meringue.thumbnail")
@@ -88,16 +88,16 @@ class MImageField(BaseImageField):
 
         except FileNotFoundError:
             logger.error("File `%s` not found", value.name)
-            result = _dummyimage([])
+            result = get_dummy_image_url()
 
         except Exception:
             # one broken image must not break the whole serializer response
             logger.exception("Failed to make a thumbnail for image `%s`", value.name)
-            result = _dummyimage([])
+            result = get_dummy_image_url()
 
         else:
             locked = thumbnail.locked and self.locked_dummy
-            result = _dummyimage([]) if locked else url
+            result = get_dummy_image_url() if locked else url
 
         return result
 
@@ -224,7 +224,7 @@ class MImageSetField(ImageField):
     def get_dummy_representation(self) -> list[dict[str, str]]:
         return [
             {
-                "url": _dummyimage(self.job_chains[1]),
+                "url": get_dummy_image_url(self.job_chains[1]),
                 "type": "image/png",
             },
         ]
