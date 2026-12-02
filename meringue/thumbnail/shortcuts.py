@@ -10,7 +10,6 @@ from meringue.thumbnail.generators import DefaultThumbnailer
 from meringue.thumbnail.sources import ThumbnailSource
 from meringue.thumbnail.types import JobChainType
 
-
 logger = logging.getLogger("meringue.thumbnail")
 
 
@@ -64,18 +63,22 @@ def get_thumbnail(
         **kwargs: Output image save extra params.
 
     Returns:
-        Thumbnail url.
+        Thumbnail url or the dummy image url if the thumbnail can't be made (the error is logged).
     """
 
     if isinstance(file_path, Path) and not file_path.exists():
         logger.error("File `%s` not found.", file_path)
         return _dummyimage(job_chain)
 
+    source_name = getattr(file_path, "name", file_path)
+
     try:
         thumbnailer = DefaultThumbnailer(file_path, job_chain=job_chain)
-        thumbnail_image = thumbnailer.get_thumbnail(out_format, **kwargs)
+        return thumbnailer.get_thumbnail(out_format, **kwargs).url
     except FileNotFoundError:
-        logger.error("File `%s` not found.", file_path)
+        logger.error("File `%s` not found.", source_name)
         return _dummyimage(job_chain)
-
-    return thumbnail_image.url
+    except Exception:
+        # one broken image must not break the whole page
+        logger.exception("Failed to make a thumbnail for image `%s`", source_name)
+        return _dummyimage(job_chain)

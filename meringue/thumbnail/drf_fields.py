@@ -12,7 +12,6 @@ from meringue.thumbnail.images import ThumbnailImage
 from meringue.thumbnail.shortcuts import _dummyimage
 from meringue.thumbnail.sources import ThumbnailSource
 
-
 logger = logging.getLogger("meringue.thumbnail")
 
 
@@ -67,7 +66,8 @@ class MImageField(BaseImageField):
     def to_representation(self, value):
         """
         The source file is not read (and its existence is not checked) if the thumbnail is
-        already saved.
+        already saved. If the thumbnail can't be made (any error), the error is logged and the
+        dummy image is returned.
 
         TODO:
             * Add params to get_thumbnail for optimize images
@@ -80,6 +80,10 @@ class MImageField(BaseImageField):
             result = self.get_thumbnail(value).url
         except FileNotFoundError:
             logger.error("File `%s` not found", value.name)
+            result = _dummyimage([])
+        except Exception:
+            # one broken image must not break the whole serializer response
+            logger.exception("Failed to make a thumbnail for image `%s`", value.name)
             result = _dummyimage([])
 
         return result
@@ -189,12 +193,21 @@ class MImageSetField(ImageField):
             webp_thumbnail = thumbnail.get_thumbnail("WEBP")
             yield dimension, original, webp_thumbnail
 
+    def get_dummy_representation(self) -> list[dict[str, str]]:
+        return [
+            {
+                "url": _dummyimage(self.job_chains[1]),
+                "type": "image/png",
+            },
+        ]
+
     def to_representation(self, value):
         """
         Creates multiple images. Image with format as original image and webp.
 
         The source file is not read (and its existence is not checked) if all thumbnails are
-        already saved.
+        already saved. If any thumbnail can't be made (any error), the error is logged and the
+        dummy image is returned instead of the whole set.
 
         TODO:
             * Add params to get_thumbnail for optimize images
@@ -216,18 +229,18 @@ class MImageSetField(ImageField):
                     ]
 
                 else:
-                    result[0]["srcset"] = (
-                        f"{result[0]['srcset']}, {webp_thumbnail.url} {dimension}x"
-                    )
+                    result[0][
+                        "srcset"
+                    ] = f"{result[0]['srcset']}, {webp_thumbnail.url} {dimension}x"
                     result[1]["srcset"] = f"{result[1]['srcset']}, {original.url} {dimension}x"
 
         except FileNotFoundError:
             logger.error("File `%s` not found", value.name)
-            return [
-                {
-                    "url": _dummyimage(self.job_chains[1]),
-                    "type": "image/png",
-                },
-            ]
+            return self.get_dummy_representation()
+
+        except Exception:
+            # one broken image must not break the whole serializer response
+            logger.exception("Failed to make a thumbnail for image `%s`", value.name)
+            return self.get_dummy_representation()
 
         return result
