@@ -172,7 +172,7 @@ Dummy image URL when `DEBUG` is off (see
 [get_dummy_image_url][meringue.thumbnail.dummy.get_dummy_image_url]).
 Supports `{static_url}` (`STATIC_URL` at the moment of the call), `{width}` and `{height}`
 (the final size of the thumbnail job chain) placeholders.
-The default `images/noise.png` must be in the project static files.
+The default `images/noise.png` is shipped with the `meringue.thumbnail` static files.
 
 Examples:
     ```python
