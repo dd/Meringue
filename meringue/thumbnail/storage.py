@@ -22,9 +22,10 @@ def get_default_storage_params() -> tuple[type[Storage], dict[str, Any]]:
         return import_string(settings.DEFAULT_FILE_STORAGE), {}
 
     from django.conf import DEFAULT_STORAGE_ALIAS  # noqa: PLC0415
-    from django.core.files.storage import storages  # noqa: PLC0415
 
-    params = storages.backends[DEFAULT_STORAGE_ALIAS]
+    # `settings.STORAGES` and not `storages.backends`: on Django 4.2 the latter drops `OPTIONS`
+    # when `STORAGES` is changed with `override_settings`.
+    params = settings.STORAGES[DEFAULT_STORAGE_ALIAS]
     return import_string(params["BACKEND"]), dict(params.get("OPTIONS", {}))
 
 

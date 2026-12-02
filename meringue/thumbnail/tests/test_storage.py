@@ -1,5 +1,7 @@
 from unittest import mock
 
+import django
+from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.storage import FileSystemStorage
 from django.core.files.storage import Storage
@@ -24,6 +26,9 @@ class FakeS3Storage(Storage):
                 msg = f"Invalid setting '{name}' for {type(self).__name__}"
                 raise ImproperlyConfigured(msg)
 
+        # Like django-storages: options that are not passed are taken from the project settings
+        # (`AWS_LOCATION`, ...). It is the only way to configure the storage before Django 4.2.
+        settings = {**getattr(django_settings, "FAKE_S3_OPTIONS", {}), **settings}
         self.location = settings.get("location", self.default_location)
         self.bucket_name = settings.get("bucket_name")
 
@@ -46,11 +51,26 @@ def storages_setting(backend, **options):
     }
 
 
+def default_storage_settings(backend, **options):
+    """
+    Settings for `override_settings` with the default storage, for the current Django version.
+
+    Django 4.2+ is configured with `STORAGES` (storage options are in `OPTIONS`). Older versions
+    are configured with `DEFAULT_FILE_STORAGE`, and the storage reads its options from the project
+    settings (here `FAKE_S3_OPTIONS`), as django-storages does.
+    """
+
+    if django.VERSION >= (4, 2):
+        return {"STORAGES": storages_setting(backend, **options)}
+
+    return {"DEFAULT_FILE_STORAGE": backend, "FAKE_S3_OPTIONS": options}
+
+
 # DJANGO >= 4.2 (STORAGES) #########################################################################
 
 
 def test_s3_storage_location_from_options():
-    with override_settings(STORAGES=storages_setting(FAKE_S3, location="media", bucket_name="b")):
+    with override_settings(**default_storage_settings(FAKE_S3, location="media", bucket_name="b")):
         storage = get_storage()
 
     assert isinstance(storage, FakeS3Storage)
@@ -59,7 +79,7 @@ def test_s3_storage_location_from_options():
 
 
 def test_s3_storage_default_location_of_subclass():
-    with override_settings(STORAGES=storages_setting(FAKE_S3_MEDIA)):
+    with override_settings(**default_storage_settings(FAKE_S3_MEDIA)):
         storage = get_storage()
 
     assert isinstance(storage, FakeS3MediaStorage)
@@ -67,27 +87,27 @@ def test_s3_storage_default_location_of_subclass():
 
 
 def test_s3_storage_without_location():
-    with override_settings(STORAGES=storages_setting(FAKE_S3)):
+    with override_settings(**default_storage_settings(FAKE_S3)):
         assert get_storage().location == "m/thumbnail"
 
 
 def test_s3_storage_strips_slashes():
-    with override_settings(STORAGES=storages_setting(FAKE_S3, location="/media/")):
+    with override_settings(**default_storage_settings(FAKE_S3, location="/media/")):
         assert get_storage().location == "media/m/thumbnail"
 
 
 def test_s3_storage_options_are_not_changed():
-    setting = storages_setting(FAKE_S3, location="media")
+    setting = default_storage_settings(FAKE_S3, location="media")
 
-    with override_settings(STORAGES=setting):
+    with override_settings(**setting):
         get_storage()
 
-    assert setting["default"]["OPTIONS"] == {"location": "media"}
+    assert setting == default_storage_settings(FAKE_S3, location="media")
 
 
 def test_file_system_storage_is_not_changed(tmp_path):
     with override_settings(
-        STORAGES=storages_setting("django.core.files.storage.FileSystemStorage"),
+        **default_storage_settings("django.core.files.storage.FileSystemStorage"),
         MEDIA_ROOT=tmp_path,
     ):
         storage = get_storage()
@@ -125,7 +145,7 @@ def test_thumbnail_subdir_from_settings(tmp_path):
     with override_settings(
         MEDIA_ROOT=tmp_path,
         MERINGUE={"THUMBNAIL_DIR": tmp_path / "thumbs"},
-        STORAGES=storages_setting(FAKE_S3_MEDIA),
+        **default_storage_settings(FAKE_S3_MEDIA),
     ):
         assert get_storage().location == "media/thumbs"
 
@@ -134,7 +154,7 @@ def test_thumbnail_subdir_outside_media_root(tmp_path):
     with override_settings(
         MEDIA_ROOT=tmp_path / "media",
         MERINGUE={"THUMBNAIL_DIR": tmp_path / "elsewhere"},
-        STORAGES=storages_setting(FAKE_S3_MEDIA),
+        **default_storage_settings(FAKE_S3_MEDIA),
     ):
         assert get_storage().location == "media/m/thumbnail"
 
@@ -144,5 +164,5 @@ class FakeS3NoneLocationStorage(FakeS3Storage):
 
 
 def test_s3_storage_none_location():
-    with override_settings(STORAGES=storages_setting(f"{__name__}.FakeS3NoneLocationStorage")):
+    with override_settings(**default_storage_settings(f"{__name__}.FakeS3NoneLocationStorage")):
         assert get_storage().location == "m/thumbnail"
