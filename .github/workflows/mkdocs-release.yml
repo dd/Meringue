@@ -7,8 +7,10 @@ on:
     branches: [master, next]
 
 concurrency:
-  group: release-docs-${{ github.ref }}
-  cancel-in-progress: true
+  # One group for all branches: every deploy pushes to the same gh-pages.
+  # (`github.ref` is always the default branch in `workflow_run`.)
+  group: release-docs
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -17,14 +19,14 @@ jobs:
   build:
     name: Building & Deploying Documentation
     runs-on: ubuntu-latest
-    # without 'skip ci' and after success 'Release Python Package'
+    # After success of 'Release Python Package', not for the bot's release commit.
+    # In `workflow_run` the triggering commit is `workflow_run.head_commit`
+    # (`github.event.head_commit` does not exist for this event).
     if: |
-      !contains(github.event.head_commit.message, 'skip ci')
-      && !contains(github.event.head_commit.message, 'ci skip')
-      && (
-        github.event_name == 'workflow_run'
-        && github.event.workflow_run.conclusion == 'success'
-      )
+      github.event.workflow_run.conclusion == 'success'
+      && !startsWith(github.event.workflow_run.head_commit.message, '🔖 (release):')
+      && !contains(github.event.workflow_run.head_commit.message, 'skip ci')
+      && !contains(github.event.workflow_run.head_commit.message, 'ci skip')
 
     permissions:
       contents: write
