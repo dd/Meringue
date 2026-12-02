@@ -2,6 +2,21 @@
 
 
 
+<a name="1.7.1"></a>
+## 1.7.1 (2026-12-02)
+
+### Fixed
+
+- 🐛 (thumbnail): Restore the default dummy image [[116d335](https://github.com/dd/Meringue/commit/116d33582a47b51f5503006a3353ba54e4afcf77)]
+- 💚 (CI/CD): Fix release tags, required checks and branch sync [[4177e36](https://github.com/dd/Meringue/commit/4177e36e1fcce8f5b9ac29f12c1fdc8f41021e4b)]
+
+### Miscellaneous
+
+-  Merge pull request [#27](https://github.com/dd/Meringue/issues/27) from dd/dev [[0ef47a0](https://github.com/dd/Meringue/commit/0ef47a0b48e4839ab2af943a3aa672720008294a)]
+-  Merge pull request [#26](https://github.com/dd/Meringue/issues/26) from dd/dependabot/github_actions/dot-github/workflows/pypa/gh-action-pypi-publish-1.14.3 [[39be1b4](https://github.com/dd/Meringue/commit/39be1b43bd9fb7a11da9f2b965dc57307a178ddf)]
+-  Bump pypa/gh-action-pypi-publish in /.github/workflows [[c464bed](https://github.com/dd/Meringue/commit/c464bed79ea617c7010c4e02f36ff4a14843649a)]
+
+
 <a name="1.7.0"></a>
 ## 1.7.0 (2026-12-02)
 
