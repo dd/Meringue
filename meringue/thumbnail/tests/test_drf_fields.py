@@ -1,4 +1,3 @@
-from pathlib import Path
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
@@ -7,30 +6,9 @@ from django.core.files.storage import FileSystemStorage
 import pytest
 
 from meringue.thumbnail.drf_fields import BaseImageField
-from meringue.thumbnail.drf_fields import get_format_from_path
 from meringue.thumbnail.drf_fields import MImageField
 from meringue.thumbnail.drf_fields import MImageSetField
 from meringue.thumbnail.sources import ThumbnailSource
-
-
-class TestGetFormatFromPath:
-    @pytest.mark.parametrize(
-        "suffix, expected",
-        [
-            (".png", "PNG"),
-            (".jpg", "JPEG"),
-            (".jpeg", "JPEG"),
-            (".webp", "WEBP"),
-            (".gif", "GIF"),
-        ],
-    )
-    def test_known_extensions(self, suffix, expected):
-        path = Path(f"/image{suffix}")
-        assert get_format_from_path(path) == expected
-
-    def test_unknown_extension_raises(self):
-        with pytest.raises(KeyError):
-            get_format_from_path(Path("/image.avif"))
 
 
 class TestBaseImageField:

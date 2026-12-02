@@ -1,22 +1,16 @@
 import logging
 from collections.abc import Iterator
 from pathlib import Path
-from pathlib import PurePosixPath
 from typing import Any
 
 from rest_framework.fields import ImageField
 
-from meringue.thumbnail.constants import FORMATS_BY_EXTENSIONS
 from meringue.thumbnail.generators import DefaultThumbnailer
 from meringue.thumbnail.images import ThumbnailImage
 from meringue.thumbnail.shortcuts import _dummyimage
 from meringue.thumbnail.sources import ThumbnailSource
 
 logger = logging.getLogger("meringue.thumbnail")
-
-
-def get_format_from_path(path):
-    return FORMATS_BY_EXTENSIONS[PurePosixPath(str(path)).suffix.lower()]
 
 
 class BaseImageField(ImageField):
@@ -61,7 +55,7 @@ class MImageField(BaseImageField):
 
         source = ThumbnailSource.from_value(path)
         thumbnail = DefaultThumbnailer(source, job_chain=self.job_chain)
-        return thumbnail.get_thumbnail(get_format_from_path(source.name))
+        return thumbnail.get_thumbnail(source.format)
 
     def to_representation(self, value):
         """
@@ -185,7 +179,7 @@ class MImageSetField(ImageField):
         """
 
         source = ThumbnailSource.from_value(path)
-        original_format = get_format_from_path(source.name)
+        original_format = source.format
 
         for dimension, job_chain in self.job_chains.items():
             thumbnail = DefaultThumbnailer(source, job_chain=job_chain)

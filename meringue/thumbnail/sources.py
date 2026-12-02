@@ -19,6 +19,9 @@ from django.core.files.storage import Storage
 
 from PIL import Image
 
+from meringue.thumbnail.constants import FORMATS_BY_EXTENSIONS
+from meringue.thumbnail.exceptions import WrongFormatError
+
 SOURCE_ATTR: Final[str] = "_meringue_thumbnail_source"
 """
 The attribute of a `FieldFile` where its
@@ -193,8 +196,20 @@ class ThumbnailSource:
         return PurePosixPath(self.name).as_posix()
 
     @property
-    def suffix(self) -> str:
-        return PurePosixPath(str(self.name)).suffix
+    def format(self) -> str:
+        """
+        Image format of the source file, detected by its extension.
+
+        Raises:
+            WrongFormatError: The extension is not a supported image format.
+        """
+
+        extension = PurePosixPath(str(self.name)).suffix.lower()
+
+        try:
+            return FORMATS_BY_EXTENSIONS[extension]
+        except KeyError:
+            raise WrongFormatError(extension or str(self.name)) from None
 
     def exists(self) -> bool:
         if self.is_local:
