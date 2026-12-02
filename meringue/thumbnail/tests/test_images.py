@@ -92,6 +92,10 @@ class TestThumbnailImage:
 
         assert thumb.url == f"/media/m/thumbnail/{thumb.name.as_posix()}"
 
+    def test_path_is_resolved_by_storage(self, thumb):
+        assert thumb.path == thumb.storage.path.return_value
+        thumb.storage.path.assert_called_once_with(str(thumb.name))
+
     def test_is_supports_alpha_png(self, thumb):
         assert thumb.is_supports_alpha is True
 
