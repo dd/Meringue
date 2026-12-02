@@ -14,6 +14,7 @@ from meringue.thumbnail import constants
 from meringue.thumbnail.exceptions import WrongActionOrPropertyError
 from meringue.thumbnail.exceptions import WrongFormatError
 from meringue.thumbnail.images import DefaultThumbnailImage
+from meringue.thumbnail.sources import ThumbnailSource
 from meringue.thumbnail.storage import default_storage
 from meringue.thumbnail.types import JobChainType
 
@@ -42,24 +43,39 @@ class Thumbnailer:
 
     def __init__(
         self,
-        image_path: Path,
+        image_path: Path | ThumbnailSource | Any,
         job_chain: JobChainType,
         storage: Storage | None = None,
     ):
         """
         Attributes:
-            image_path: Source image path.
+            image_path: Source image: a model `FieldFile` (any storage, including S3) or an
+                absolute local path.
             job_chain: Thumbnail job chain.
-            storage: File storage.
+            storage: Thumbnail file storage.
+
+        Raises:
+            AttributeError: Local path is not absolute.
         """
 
-        if not image_path.is_absolute():
-            msg = "`image_path` must be absolute"
-            raise AttributeError(msg, name="image_path")
-
-        self.source_image_path = image_path
+        self.source = ThumbnailSource.from_value(image_path)
+        self.source_image_path = self.source.path
         self.job_chain = job_chain
         self.storage = storage or default_storage
+        self._thumbnail = None
+
+    def get_thumbnail_image(self) -> Image.Image:
+        """
+        Makes the thumbnail once and reuses it for every output format of this job chain.
+
+        Returns:
+            Pillow image.
+        """
+
+        if self._thumbnail is None:
+            self._thumbnail = self.make_thumbnail()
+
+        return self._thumbnail
 
     def make_thumbnail(self) -> Image:
         """
@@ -74,9 +90,8 @@ class Thumbnailer:
 
         logger.debug("Thumbnail is made using job chain: %s", ", ".join(self.job_chain))
 
-        # openingn and prepearing file
-        image = Image.open(self.source_image_path)
-        image = image.convert("RGBA")
+        # the source is read and decoded only once for all sizes and formats
+        image = self.source.image
 
         # prepearing options
         options = copy.deepcopy(DEFAULT_OPTIONS)
@@ -117,9 +132,10 @@ class Thumbnailer:
         if out_format not in constants.EXTENSIONS_BY_FORMATS:
             raise WrongFormatError(out_format)
 
-        image = lazy(self.make_thumbnail, Image.Image)()
+        # lazy: the source is not read at all if the thumbnail is already saved
+        image = lazy(self.get_thumbnail_image, Image.Image)()
         thumbnail_image = DefaultThumbnailImage(
-            image_path=self.source_image_path,
+            image_path=self.source,
             job_chain=self.job_chain,
             out_format=out_format,
             image=image,

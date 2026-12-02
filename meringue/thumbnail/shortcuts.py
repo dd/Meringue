@@ -1,11 +1,13 @@
 import logging
 import re
 from pathlib import Path
+from typing import Any
 
 from django.conf import settings
 
 from meringue.conf import m_settings
 from meringue.thumbnail.generators import DefaultThumbnailer
+from meringue.thumbnail.sources import ThumbnailSource
 from meringue.thumbnail.types import JobChainType
 
 
@@ -46,7 +48,7 @@ def _dummyimage(job_chain: str) -> str:
 
 
 def get_thumbnail(
-    file_path: Path,
+    file_path: Path | ThumbnailSource | Any,
     job_chain: JobChainType,
     out_format: str = m_settings.THUMBNAIL_DEFAULT_FORMAT,
     **kwargs,
@@ -55,7 +57,8 @@ def get_thumbnail(
     Shortcut to make single image preview
 
     Attributes:
-        file_path: Source file path.
+        file_path: Source image: a model `FieldFile` (any storage, including S3) or an
+            absolute local path.
         job_chain: Thumbnail job chain.
         format: Output image format.
         **kwargs: Output image save extra params.
@@ -64,11 +67,15 @@ def get_thumbnail(
         Thumbnail url.
     """
 
-    if not file_path.exists():
-        msg = f"File `{file_path}` not found."
-        logger.error(msg)
+    if isinstance(file_path, Path) and not file_path.exists():
+        logger.error("File `%s` not found.", file_path)
         return _dummyimage(job_chain)
 
-    thumbnailer = DefaultThumbnailer(file_path, job_chain=job_chain)
-    thumbnail_image = thumbnailer.get_thumbnail(out_format, **kwargs)
+    try:
+        thumbnailer = DefaultThumbnailer(file_path, job_chain=job_chain)
+        thumbnail_image = thumbnailer.get_thumbnail(out_format, **kwargs)
+    except FileNotFoundError:
+        logger.error("File `%s` not found.", file_path)
+        return _dummyimage(job_chain)
+
     return thumbnail_image.url
