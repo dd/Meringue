@@ -7,6 +7,7 @@ from django.utils.safestring import mark_safe
 from meringue.conf import m_settings
 from meringue.core.utils import format_date_from_to
 from meringue.core.utils import frontend
+from meringue.core.utils import urls
 
 register = template.Library()
 
@@ -29,6 +30,30 @@ def frontend_link(url_name: str, absolute: bool = True, **params) -> str:
         ```
     """
     return frontend.get_link(url_name, absolute=absolute, **params)
+
+
+@register.filter
+def add_params_to_url(url: str, params: str | dict) -> str:
+    """
+    Add GET parameters to the URL.
+
+    Wrapper around [add_params_to_url][meringue.core.utils.urls.add_params_to_url].
+
+    Attributes:
+        url: Source URL.
+        params: Parameters to add, as an encoded query string or a dict.
+
+    Examples:
+        ```jinja
+        {% load meringue_base %}
+        {{ "https://example.com/?baz=qux#anchor"|add_params_to_url:"foo=bar" }}
+        {{ url|add_params_to_url:params_dict }}
+        ```
+
+    Returns:
+        URL with parameters.
+    """
+    return urls.add_params_to_url(url, params)
 
 
 @register.simple_tag
