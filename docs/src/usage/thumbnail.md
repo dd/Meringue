@@ -94,19 +94,19 @@ url = get_thumbnail(
 For more control, you can use the [Thumbnailer][meringue.thumbnail.generators.Thumbnailer] directly:
 
 ```python
-from pathlib import Path
 from meringue.thumbnail.generators import DefaultThumbnailer
 
 thumbnailer = DefaultThumbnailer(
-    image_path=Path("/absolute/path/to/image.jpg"),
+    product.image,  # model FieldFile
     job_chain=["s:600x400", "resize", "s:400x400", "crop"],
 )
 thumbnail = thumbnailer.get_thumbnail("WEBP")
 print(thumbnail.url)
 ```
 
-!!! note
-	The `image_path` must be an absolute path.
+The source image (`image_path` argument) is a model `FieldFile` (it works with any storage, including S3) or an absolute local `Path`.
+
+The source image is read only if the thumbnail is not saved yet. It is read and decoded once per `FieldFile`, and every job chain is applied once for all output formats. So `MImageSetField` with two dimensions makes four thumbnails with one source read, one decode and two resizes.
 
 The returned thumbnail file name is based on the source image path and the job chain. Save options passed through `get_thumbnail()` or `Thumbnailer.get_thumbnail()` do not change the generated file name. Use `force=True` when you need to overwrite an existing thumbnail with different save options.
 
@@ -201,6 +201,36 @@ The response will contain an array of objects with `srcset` and `type` fields:
 ## Storage
 
 Thumbnails are saved to a separate storage configured via [THUMBNAIL_DIR][meringue.conf.default_settings.THUMBNAIL_DIR] and [THUMBNAIL_URL][meringue.conf.default_settings.THUMBNAIL_URL]. The storage initialization can be customized through the [THUMBNAIL_STORAGE_GETTER][meringue.conf.default_settings.THUMBNAIL_STORAGE_GETTER] setting.
+
+
+### Remote source storages
+
+The thumbnail fields and the `Thumbnailer` read the source through `FieldFile.storage`, so they work with any storage, not only with local files. If [django-storages](https://django-storages.readthedocs.io/) with the S3 backend is installed, the S3 source is read with a single `GET` (`S3Storage.open()` makes `HEAD` + `GET`). django-storages is not required.
+
+Several processes can write the same new thumbnail at the same time. S3 rejects parallel `PUT` of the same key with `OperationAborted`: such an error is logged as a warning and the usual thumbnail URL is returned.
+
+### Cache
+
+Checking a thumbnail in a remote storage is a network request (`HEAD` for S3). Set [THUMBNAIL_CACHE][meringue.conf.default_settings.THUMBNAIL_CACHE] to a Django cache alias to keep the "thumbnail is saved" mark in the cache and to make every new thumbnail in one process only (the lock is taken with `cache.add`, the other processes return the URL without making the thumbnail). The cache is disabled by default.
+
+```python title="settings.py"
+CACHES = {
+    "default": {...},
+    "thumbnails": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+    },
+}
+
+MERINGUE = {
+    "THUMBNAIL_CACHE": "thumbnails",
+    "THUMBNAIL_CACHE_TIMEOUT": 60 * 60 * 24 * 7,  # the mark lifetime, `None` - forever
+    "THUMBNAIL_CACHE_LOCK_TIMEOUT": 60,
+}
+```
+
+!!! warning
+    If thumbnails are deleted from the storage, clear the cache too: the URL of a marked thumbnail is returned without checking the storage until the mark expires.
 
 
 ## Image optimization
