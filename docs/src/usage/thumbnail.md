@@ -89,24 +89,76 @@ url = get_thumbnail(
 ```
 
 
+If a thumbnail can't be made or is not ready yet, the shortcut returns a [dummy image](#dummy-image) URL instead.
+
+
+### Dummy image
+
+One broken or missing image must not break the whole page or API response, so the thumbnail fields (`MImageField`, `MImageSetField`), the `get_thumbnail` shortcut and the `thumbnail` template filter never raise thumbnail errors. Instead they return the URL of a dummy image made by [get_dummy_image_url][meringue.thumbnail.dummy.get_dummy_image_url]:
+
+* **the source file does not exist** — logged as `ERROR` without a traceback;
+* **any other thumbnail error** (a broken source image, a storage or S3 error, a wrong job chain, etc.) — logged as `ERROR` with the traceback and the source file name;
+* **the thumbnail is being made by another process** (see [Cache](#cache)) — not an error, logged as `DEBUG`; it can be turned off with `locked_dummy=False`.
+
+`MImageSetField` returns the dummy for the whole set (`[{"url": ..., "type": "image/png"}]`) instead of a partially filled `srcset`.
+
+The `Thumbnailer` and `ThumbnailImage` themselves never return the dummy: they raise exceptions (or set [ThumbnailImage.locked][meringue.thumbnail.images.ThumbnailImage.locked]), so the calling code decides what to do.
+
+The dummy URL depends on `DEBUG`:
+
+* `DEBUG = True` — the URL is made from [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] (`//dummyimage.com/{width}x{height}/9e9e9e/424242.png` by default). The size is taken from the last `s:<width>x<height>` of the job chain (`42x42` if there is none), so the dummy has the size of the thumbnail and the layout does not break;
+* `DEBUG = False` — the URL is made from [THUMBNAIL_DUMMYIMAGE_URL][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_URL] (`{static_url}images/noise.png` by default, so the project must provide `images/noise.png` in its static files).
+
+Both settings support `{static_url}` (`STATIC_URL` at the moment of the call), `{width}` and `{height}` placeholders.
+
+```python title="settings.py"
+MERINGUE = {
+    "THUMBNAIL_DUMMYIMAGE_URL": "{static_url}img/no-image.svg",
+    # or a service that makes a dummy of the thumbnail size
+    # "THUMBNAIL_DUMMYIMAGE_URL": "https://cdn.example.com/dummy/{width}x{height}.png",
+}
+```
+
+Use `get_dummy_image_url` to return the same dummy from your own shortcuts, fields or views:
+
+```python
+from meringue.thumbnail.generators import DefaultThumbnailer
+from meringue.thumbnail.dummy import get_dummy_image_url
+
+job_chain = ["s:300x200", "rm:cover", "resize", "crop"]
+
+try:
+    thumbnail = DefaultThumbnailer(product.image, job_chain=job_chain).get_thumbnail("WEBP")
+    url = get_dummy_image_url(job_chain) if thumbnail.locked else thumbnail.url
+except Exception:
+    logger.exception("Failed to make a thumbnail for `%s`", product.image.name)
+    url = get_dummy_image_url(job_chain)
+```
+
+The `job_chain` argument is optional; it is used only to get the dummy size in `DEBUG` mode.
+
+!!! note
+    `_dummyimage` is a deprecated alias of `get_dummy_image_url` and will be removed in the future.
+
+
 ### Thumbnailer
 
 For more control, you can use the [Thumbnailer][meringue.thumbnail.generators.Thumbnailer] directly:
 
 ```python
-from pathlib import Path
 from meringue.thumbnail.generators import DefaultThumbnailer
 
 thumbnailer = DefaultThumbnailer(
-    image_path=Path("/absolute/path/to/image.jpg"),
+    product.image,  # model FieldFile
     job_chain=["s:600x400", "resize", "s:400x400", "crop"],
 )
 thumbnail = thumbnailer.get_thumbnail("WEBP")
 print(thumbnail.url)
 ```
 
-!!! note
-	The `image_path` must be an absolute path.
+The source image (`image_path` argument) is a model `FieldFile` (it works with any storage, including S3) or an absolute local `Path`.
+
+The source image is read only if the thumbnail is not saved yet. It is read and decoded once per `FieldFile`, and every job chain is applied once for all output formats. So `MImageSetField` with two dimensions makes four thumbnails with one source read, one decode and two resizes.
 
 The returned thumbnail file name is based on the source image path and the job chain. Save options passed through `get_thumbnail()` or `Thumbnailer.get_thumbnail()` do not change the generated file name. Use `force=True` when you need to overwrite an existing thumbnail with different save options.
 
@@ -203,6 +255,45 @@ The response will contain an array of objects with `srcset` and `type` fields:
 Thumbnails are saved to a separate storage configured via [THUMBNAIL_DIR][meringue.conf.default_settings.THUMBNAIL_DIR] and [THUMBNAIL_URL][meringue.conf.default_settings.THUMBNAIL_URL]. The storage initialization can be customized through the [THUMBNAIL_STORAGE_GETTER][meringue.conf.default_settings.THUMBNAIL_STORAGE_GETTER] setting.
 
 
+### Remote source storages
+
+The thumbnail fields and the `Thumbnailer` read the source through `FieldFile.storage`, so they work with any storage, not only with local files. If [django-storages](https://django-storages.readthedocs.io/) with the S3 backend is installed, the S3 source is read with a single `GET` (`S3Storage.open()` makes `HEAD` + `GET`). django-storages is not required.
+
+Several processes can write the same new thumbnail at the same time. S3 rejects parallel `PUT` of the same key with `OperationAborted`: such an error is logged as a warning and the usual thumbnail URL is returned.
+
+### Cache
+
+Checking a thumbnail in a remote storage is a network request (`HEAD` for S3). Set [THUMBNAIL_CACHE][meringue.conf.default_settings.THUMBNAIL_CACHE] to a Django cache alias to keep the "thumbnail is saved" mark in the cache and to make every new thumbnail in one process only (the lock is taken with `cache.add`, the other processes return the URL without making the thumbnail). The cache is disabled by default.
+
+```python title="settings.py"
+CACHES = {
+    "default": {...},
+    "thumbnails": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+    },
+}
+
+MERINGUE = {
+    "THUMBNAIL_CACHE": "thumbnails",
+    "THUMBNAIL_CACHE_TIMEOUT": 60 * 60 * 24 * 7,  # the mark lifetime, `None` - forever
+    "THUMBNAIL_CACHE_LOCK_TIMEOUT": 60,
+}
+```
+
+!!! warning
+    If thumbnails are deleted from the storage, clear the cache too: the URL of a marked thumbnail is returned without checking the storage until the mark expires.
+
+While a thumbnail is being made by another process (the lock is taken, or S3 returned `OperationAborted` for a parallel `PUT`), the thumbnail file may not exist yet, and a browser could cache its URL as broken. So the thumbnail fields and the `get_thumbnail` shortcut return the dummy image instead (`MImageSetField` returns the dummy for the whole set if any of its thumbnails is not ready). The dummy has another URL, so the real thumbnail is shown on the next request. Turn it off where the URL is needed in advance:
+
+```python
+MImageSetField(size=(300, 200), locked_dummy=False)
+get_thumbnail(product.image, job_chain, locked_dummy=False)
+```
+
+When the `Thumbnailer` is used directly, check [ThumbnailImage.locked][meringue.thumbnail.images.ThumbnailImage.locked].
+
+
 ## Image optimization
 
 The [THUMBNAIL_IMAGE_OPTIMIZE_HANDLER][meringue.conf.default_settings.THUMBNAIL_IMAGE_OPTIMIZE_HANDLER] setting can be used to optimize the generated image before it is saved to thumbnail storage. The handler receives the [ThumbnailImage][meringue.thumbnail.images.ThumbnailImage] instance and an in-memory image file. It must return an in-memory image file.
@@ -274,4 +365,5 @@ The thumbnail system is highly customizable through settings:
 * [THUMBNAIL_SAVE_PARAMS_BY_FORMAT][meringue.conf.default_settings.THUMBNAIL_SAVE_PARAMS_BY_FORMAT] — format-specific save parameters (e.g., JPEG quality).
 * [THUMBNAIL_IMAGE_OPTIMIZE_HANDLER][meringue.conf.default_settings.THUMBNAIL_IMAGE_OPTIMIZE_HANDLER] — in-memory optimization hook called before saving thumbnail to storage. It must return an in-memory image file.
 * [THUMBNAIL_OPTIMIZERS][meringue.conf.default_settings.THUMBNAIL_OPTIMIZERS] — built-in thumbnail optimizer settings.
-* [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] — template for dummy image URL when source file is not found.
+* [THUMBNAIL_DUMMYIMAGE_TEMPLATE][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_TEMPLATE] — dummy image URL template in `DEBUG` mode.
+* [THUMBNAIL_DUMMYIMAGE_URL][meringue.conf.default_settings.THUMBNAIL_DUMMYIMAGE_URL] — dummy image URL when `DEBUG` is off.

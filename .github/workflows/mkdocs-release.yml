@@ -33,6 +33,9 @@ jobs:
       - name: Setup | Checkout Repository
         uses: actions/checkout@v5
         with:
+          # `workflow_run` checks out the default branch (master) by default;
+          # build the branch that was released (with the version bump commit)
+          ref: ${{ github.event.workflow_run.head_branch }}
           fetch-depth: 0
 
       - name: Setup | Set up Python runtime

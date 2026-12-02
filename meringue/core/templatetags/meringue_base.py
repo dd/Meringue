@@ -6,8 +6,54 @@ from django.utils.safestring import mark_safe
 
 from meringue.conf import m_settings
 from meringue.core.utils import format_date_from_to
+from meringue.core.utils import frontend
+from meringue.core.utils import urls
 
 register = template.Library()
+
+
+@register.simple_tag
+def frontend_link(url_name: str, absolute: bool = True, **params) -> str:
+    """
+    Build a frontend URL using [get_link][meringue.core.utils.frontend.get_link].
+
+    Attributes:
+        url_name: Name of the URL in the frontend URL settings.
+        absolute: Whether to include the configured frontend domain.
+        params: Parameters passed to the URL pattern or callable.
+
+    Examples:
+        ```jinja
+        {% load meringue_base %}
+        {% frontend_link 'user' id=user.pk %}
+        {% frontend_link 'user' absolute=False id=user.pk %}
+        ```
+    """
+    return frontend.get_link(url_name, absolute=absolute, **params)
+
+
+@register.filter
+def add_params_to_url(url: str, params: str | dict) -> str:
+    """
+    Add GET parameters to the URL.
+
+    Wrapper around [add_params_to_url][meringue.core.utils.urls.add_params_to_url].
+
+    Attributes:
+        url: Source URL.
+        params: Parameters to add, as an encoded query string or a dict.
+
+    Examples:
+        ```jinja
+        {% load meringue_base %}
+        {{ "https://example.com/?baz=qux#anchor"|add_params_to_url:"foo=bar" }}
+        {{ url|add_params_to_url:params_dict }}
+        ```
+
+    Returns:
+        URL with parameters.
+    """
+    return urls.add_params_to_url(url, params)
 
 
 @register.simple_tag

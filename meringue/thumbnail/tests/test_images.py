@@ -36,6 +36,7 @@ def replace_optimized_thumbnail(thumbnail_image, image_file):
 def thumb(rgba_image, tmp_path):
     storage = mock.MagicMock()
     storage.path.return_value = tmp_path / "ab" / "cd" / "abcd.png"
+    storage.exists.return_value = False
     storage.url.return_value = "/media/m/thumbnail/ab/cd/abcd.png"
 
     return ThumbnailImage(
@@ -91,6 +92,10 @@ class TestThumbnailImage:
 
         assert thumb.url == f"/media/m/thumbnail/{thumb.name.as_posix()}"
 
+    def test_path_is_resolved_by_storage(self, thumb):
+        assert thumb.path == thumb.storage.path.return_value
+        thumb.storage.path.assert_called_once_with(str(thumb.name))
+
     def test_is_supports_alpha_png(self, thumb):
         assert thumb.is_supports_alpha is True
 
@@ -127,12 +132,11 @@ class TestThumbnailImage:
     def test_saved_false_when_not_on_disk(self, thumb):
         assert thumb.saved is False
 
-    def test_saved_true_when_on_disk(self, thumb, tmp_path):
-        path = thumb.storage.path.return_value
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
+    def test_saved_true_when_in_storage(self, thumb):
+        thumb.storage.exists.return_value = True
         thumb._saved = None
         assert thumb.saved is True
+        thumb.storage.exists.assert_called_once_with(str(thumb.name))
 
     def test_save_writes_to_storage(self, thumb):
         thumb._saved = False
