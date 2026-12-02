@@ -382,7 +382,7 @@ source = ["meringue"]
 
 [tool.semantic_release]
 build_command = "hatch build"
-commit_message = "🔖 (release): Release v{version} [skip ci]"
+commit_message = "🔖 (release): Release v{version}"
 commit_parser = "emoji"
 version_variables = [
 	"meringue/__init__.py:__version__"

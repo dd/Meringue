@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
-    branches: [master, next]
+    branches: [master, next, dev]
   workflow_dispatch:
 
 concurrency:
@@ -15,6 +15,11 @@ jobs:
   test:
     name: "Test | py${{ matrix.python-version }}-dj${{ matrix.django-version }}"
     runs-on: ubuntu-latest
+    # Skip pushes of the bot's release commit (version bump only).
+    # Pull requests are always tested, so required checks always appear.
+    if: |
+      github.event_name != 'push'
+      || !startsWith(github.event.head_commit.message, '🔖 (release):')
     strategy:
       fail-fast: false
       matrix:
@@ -132,7 +137,7 @@ jobs:
     name: "Result | All tests passed"
     needs: [test]
     runs-on: ubuntu-latest
-    if: always()
+    if: always() && needs.test.result != 'skipped'
 
     steps:
       - name: All tests passed
@@ -151,7 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       always()
-      && !contains(needs.*.result, 'failure')
+      && needs.test.result == 'success'
       && contains(fromJSON('["master", "next"]'), github.base_ref || github.ref_name)
 
     steps:
