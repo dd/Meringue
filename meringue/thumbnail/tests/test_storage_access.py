@@ -260,10 +260,10 @@ def test_s3_is_detected_without_importing_storages():
     class S3Subclass(FakeS3Storage):
         __module__ = "project.storages"
 
-    assert sources.is_s3_storage(FakeS3Storage()) is True
-    assert sources.is_s3_storage(S3Subclass()) is True
-    assert sources.is_s3_storage(CountingStorage()) is False
-    assert sources.is_s3_storage(FileSystemStorage()) is False
+    assert sources.is_s3_storage_class(FakeS3Storage) is True
+    assert sources.is_s3_storage_class(S3Subclass) is True
+    assert sources.is_s3_storage_class(CountingStorage) is False
+    assert sources.is_s3_storage_class(FileSystemStorage) is False
 
 
 def test_operation_aborted_is_logged(source_storage, thumbnail_storage, caplog):

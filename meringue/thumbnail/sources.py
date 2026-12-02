@@ -61,12 +61,12 @@ def get_client_error_code(error: BaseException) -> str | None:
     return response.get("Error", {}).get("Code")
 
 
-def is_s3_storage(storage: Storage | None) -> bool:
+def is_s3_storage_class(storage_cls: type) -> bool:
     """
-    Checks that the storage is a django-storages S3 storage (or its subclass).
+    Checks that the storage class is a django-storages S3 storage (or its subclass).
     """
 
-    return any(cls.__module__ in S3_STORAGE_MODULES for cls in type(storage).__mro__)
+    return any(cls.__module__ in S3_STORAGE_MODULES for cls in storage_cls.__mro__)
 
 
 def read_s3_file(storage: Storage, name: str) -> bytes:
@@ -216,7 +216,7 @@ class ThumbnailSource:
         if self.is_local:
             return self.name.read_bytes()
 
-        if is_s3_storage(self.storage):
+        if is_s3_storage_class(type(self.storage)):
             return read_s3_file(self.storage, self.name)
 
         with self.storage.open(self.name, "rb") as source_file:
