@@ -1,33 +1,14 @@
-from pathlib import Path
 from unittest.mock import MagicMock
 from unittest.mock import patch
+
+from django.core.files.storage import FileSystemStorage
 
 import pytest
 
 from meringue.thumbnail.drf_fields import BaseImageField
-from meringue.thumbnail.drf_fields import get_format_from_path
 from meringue.thumbnail.drf_fields import MImageField
 from meringue.thumbnail.drf_fields import MImageSetField
-
-
-class TestGetFormatFromPath:
-    @pytest.mark.parametrize(
-        "suffix, expected",
-        [
-            (".png", "PNG"),
-            (".jpg", "JPEG"),
-            (".jpeg", "JPEG"),
-            (".webp", "WEBP"),
-            (".gif", "GIF"),
-        ],
-    )
-    def test_known_extensions(self, suffix, expected):
-        path = Path(f"/image{suffix}")
-        assert get_format_from_path(path) == expected
-
-    def test_unknown_extension_raises(self):
-        with pytest.raises(KeyError):
-            get_format_from_path(Path("/image.avif"))
+from meringue.thumbnail.sources import ThumbnailSource
 
 
 class TestBaseImageField:
@@ -85,6 +66,22 @@ class TestMImageSetField:
         assert field.job_chains is chains
 
 
+class FakeFieldFile:
+    """Just what thumbnail fields need from a model `FieldFile`."""
+
+    def __init__(self, name, storage):
+        self.name = name
+        self.storage = storage
+
+    def __bool__(self):
+        return bool(self.name)
+
+
+@pytest.fixture()
+def media_storage(tmp_path):
+    return FileSystemStorage(location=tmp_path)
+
+
 class TestMImageFieldRepresentation:
     def test_falsy_value_returns_none(self):
         field = MImageField()
@@ -92,38 +89,37 @@ class TestMImageFieldRepresentation:
         assert field.to_representation("") is None
 
     @patch("meringue.thumbnail.drf_fields.DefaultThumbnailer")
-    def test_existing_file(self, mock_thumbnailer_cls, tmp_path):
-        image_path = tmp_path / "photo.png"
-        image_path.write_bytes(b"fake")
+    def test_existing_file(self, mock_thumbnailer_cls, media_storage, tmp_path):
+        (tmp_path / "photo.png").write_bytes(b"fake")
 
-        mock_thumbnail = MagicMock()
+        mock_thumbnail = MagicMock(locked=False)
         mock_thumbnail.url = "/media/thumb.png"
         mock_thumbnailer_cls.return_value.get_thumbnail.return_value = mock_thumbnail
 
-        value = MagicMock()
-        value.path = str(image_path)
-        value.__bool__ = lambda self: True
+        value = FakeFieldFile("photo.png", media_storage)
 
         field = MImageField(size=(100, 100))
         result = field.to_representation(value)
 
         assert result == "/media/thumb.png"
-        mock_thumbnailer_cls.assert_called_once_with(image_path, job_chain=field.job_chain)
+        source = mock_thumbnailer_cls.call_args.args[0]
+        assert isinstance(source, ThumbnailSource)
+        assert source.path == tmp_path / "photo.png"
+        assert mock_thumbnailer_cls.call_args.kwargs == {"job_chain": field.job_chain}
         mock_thumbnailer_cls.return_value.get_thumbnail.assert_called_once_with("PNG")
 
-    @patch("meringue.thumbnail.drf_fields._dummyimage")
-    def test_missing_file(self, mock_dummyimage):
+    @patch("meringue.thumbnail.drf_fields.get_dummy_image_url")
+    def test_missing_file(self, mock_dummyimage, media_storage):
         mock_dummyimage.return_value = "//dummyimage.com/42x42"
 
-        value = MagicMock()
-        value.path = "/nonexistent/photo.png"
-        value.__bool__ = lambda self: True
+        value = FakeFieldFile("nonexistent/photo.png", media_storage)
 
         field = MImageField(size=(100, 100))
-        result = field.to_representation(value)
+        with patch("meringue.thumbnail.generators.default_storage", media_storage):
+            result = field.to_representation(value)
 
         assert result == "//dummyimage.com/42x42"
-        mock_dummyimage.assert_called_once_with([])
+        mock_dummyimage.assert_called_once_with()
 
 
 class TestMImageSetFieldRepresentation:
@@ -132,31 +128,29 @@ class TestMImageSetFieldRepresentation:
         assert field.to_representation(None) is None
         assert field.to_representation("") is None
 
-    @patch("meringue.thumbnail.drf_fields._dummyimage")
-    def test_missing_file(self, mock_dummyimage):
+    @patch("meringue.thumbnail.drf_fields.get_dummy_image_url")
+    def test_missing_file(self, mock_dummyimage, media_storage):
         mock_dummyimage.return_value = "//dummyimage.com/100x100"
 
-        value = MagicMock()
-        value.path = "/nonexistent/photo.png"
-        value.__bool__ = lambda self: True
+        value = FakeFieldFile("nonexistent/photo.png", media_storage)
 
         field = MImageSetField(size=(100, 100))
-        result = field.to_representation(value)
+        with patch("meringue.thumbnail.generators.default_storage", media_storage):
+            result = field.to_representation(value)
 
         assert len(result) == 1
         assert result[0]["url"] == "//dummyimage.com/100x100"
         assert result[0]["type"] == "image/png"
 
     @patch("meringue.thumbnail.drf_fields.DefaultThumbnailer")
-    def test_existing_file(self, mock_thumbnailer_cls, tmp_path):
-        image_path = tmp_path / "photo.png"
-        image_path.write_bytes(b"fake")
+    def test_existing_file(self, mock_thumbnailer_cls, media_storage, tmp_path):
+        (tmp_path / "photo.png").write_bytes(b"fake")
 
-        mock_original = MagicMock()
+        mock_original = MagicMock(locked=False)
         mock_original.url = "/media/original.png"
         mock_original.mimetype = "image/png"
 
-        mock_webp = MagicMock()
+        mock_webp = MagicMock(locked=False)
         mock_webp.url = "/media/thumb.webp"
         mock_webp.mimetype = "image/webp"
 
@@ -167,9 +161,7 @@ class TestMImageSetFieldRepresentation:
             mock_webp,
         ]
 
-        value = MagicMock()
-        value.path = str(image_path)
-        value.__bool__ = lambda self: True
+        value = FakeFieldFile("photo.png", media_storage)
 
         field = MImageSetField(size=(100, 100), dimensions=(1, 2))
         result = field.to_representation(value)
@@ -179,3 +171,7 @@ class TestMImageSetFieldRepresentation:
         assert "2x" in result[0]["srcset"]
         assert result[0]["type"] == "image/webp"
         assert result[1]["type"] == "image/png"
+
+        # all dimensions share one source
+        sources = {id(c.args[0]) for c in mock_thumbnailer_cls.call_args_list}
+        assert len(sources) == 1

@@ -162,12 +162,52 @@ Example:
 
 THUMBNAIL_DUMMYIMAGE_TEMPLATE: Final[str] = "//dummyimage.com/{width}x{height}/9e9e9e/424242.png"
 """
-Template for dummy image URL. Supports `{width}` and `{height}` placeholders.
+Template for dummy image URL in `DEBUG` mode. Supports `{static_url}`, `{width}` and `{height}`
+placeholders (`STATIC_URL` and the final size of the thumbnail job chain).
+"""
+
+THUMBNAIL_DUMMYIMAGE_URL: Final[str] = "{static_url}images/noise.png"
+"""
+Dummy image URL when `DEBUG` is off (see
+[get_dummy_image_url][meringue.thumbnail.dummy.get_dummy_image_url]).
+Supports `{static_url}` (`STATIC_URL` at the moment of the call), `{width}` and `{height}`
+(the final size of the thumbnail job chain) placeholders.
+The default `images/noise.png` must be in the project static files.
+
+Examples:
+    ```python
+    MERINGUE = {
+        "THUMBNAIL_DUMMYIMAGE_URL": "{static_url}img/no-image.svg",
+    }
+    ```
 """
 
 THUMBNAIL_DEFAULT_FORMAT: Final[str] = "PNG"
 """
 Default thumbnail image format.
+"""
+
+THUMBNAIL_CACHE: Final[str | None] = None
+"""
+Alias of the Django cache (from `CACHES`) for thumbnail marks and locks. `None` disables it.
+
+With the cache:
+
+* the "thumbnail is saved" mark is kept in the cache, so the thumbnail storage is checked only
+  once per `THUMBNAIL_CACHE_TIMEOUT` (useful for remote storages like S3);
+* only one process makes a new thumbnail: the lock is taken with `cache.add`.
+
+Use a cache shared by all processes (Redis, Memcached, database) for the lock to work.
+"""
+
+THUMBNAIL_CACHE_TIMEOUT: Final[int | None] = 60 * 60 * 24 * 7
+"""
+Timeout (in seconds) of the "thumbnail is saved" mark in `THUMBNAIL_CACHE`. `None` means forever.
+"""
+
+THUMBNAIL_CACHE_LOCK_TIMEOUT: Final[int] = 60
+"""
+Timeout (in seconds) of the thumbnail generation lock in `THUMBNAIL_CACHE`.
 """
 
 

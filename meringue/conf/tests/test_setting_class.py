@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest.mock import patch
 
 from django.conf import settings
@@ -158,3 +159,33 @@ def test_redefining():
     with override_settings(TEST_MERINGUE={"OVERRIDED_PROP": "value 2"}):
         foo_settings.reset()
         assert foo_settings.OVERRIDED_PROP == "value 2"
+
+
+def test_deprecated_params_to_impoprt():
+    """
+    The deprecated `params_to_impoprt` argument warns and still works as `params_to_import`
+    """
+    with pytest.warns(DeprecationWarning, match="`params_to_impoprt` argument is deprecated"):
+        foo_settings = Settings(
+            "TEST_MERINGUE",
+            {"IMPORT_PARAM": "pathlib.Path"},
+            params_to_impoprt=["IMPORT_PARAM"],
+        )
+
+    assert foo_settings.params_to_import == ["IMPORT_PARAM"]
+    assert foo_settings.IMPORT_PARAM is Path
+
+
+def test_params_to_import_has_priority():
+    """
+    When both arguments are passed, `params_to_import` is used
+    """
+    with pytest.warns(DeprecationWarning):
+        foo_settings = Settings(
+            "TEST_MERINGUE",
+            {"IMPORT_PARAM": "pathlib.Path"},
+            params_to_import=["IMPORT_PARAM"],
+            params_to_impoprt=["OTHER_PARAM"],
+        )
+
+    assert foo_settings.params_to_import == ["IMPORT_PARAM"]

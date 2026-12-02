@@ -166,7 +166,27 @@ https://example.com/user/123
 ```
 
 
+### urls
+
+#### add_params_to_url
+
+::: meringue.core.utils.urls.add_params_to_url
+	options:
+		show_root_heading: false
+		show_root_toc_entry: false
+		show_source: false
+
+
 ## Templatetags
+
+
+### add_params_to_url
+
+::: meringue.core.templatetags.meringue_base.add_params_to_url
+	options:
+		show_root_heading: false
+		show_root_toc_entry: false
+		show_source: false
 
 
 ### cop_year

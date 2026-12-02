@@ -34,6 +34,7 @@ classifiers = [
 	"Framework :: Django :: 5.2",
 	"Framework :: Django :: 6",
 	"Framework :: Django :: 6.0",
+	"Framework :: Django :: 6.1",
 	"Intended Audience :: Developers",
 	"License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)",
 	"Natural Language :: English",
@@ -196,7 +197,7 @@ dependencies = [
 ]
 [tool.hatch.envs.mtest.overrides]
 matrix.django.dependencies = [
-	{ value = "django~={matrix:django}" },
+	{ value = "django=={matrix:django}.*" },
 	{ value = "django-modeltranslation=={matrix:modeltranslation}" },
 	{ value = "djangorestframework=={matrix:djangorestframework}" },
 	{ value = "djangorestframework-simplejwt=={matrix:simplejwt}" },
@@ -271,7 +272,15 @@ django_hosts = ["7.0.0"]
 python = ["3.12", "3.13", "3.14"]
 django = ["6.0"]
 modeltranslation = ["0.20.3"]
-djangorestframework = ["3.17.1"]
+djangorestframework = ["3.17.1", "3.18.3"]
+simplejwt = ["5.5.1"]
+django_hosts = ["7.0.0"]
+# Django 6.1 — Python 3.12-3.14 (DRF 3.18+ для Django 6.1)
+[[tool.hatch.envs.mtest.matrix]]
+python = ["3.12", "3.13", "3.14"]
+django = ["6.1"]
+modeltranslation = ["0.20.3"]
+djangorestframework = ["3.18.3"]
 simplejwt = ["5.5.1"]
 django_hosts = ["7.0.0"]
 
@@ -285,7 +294,7 @@ dependencies = [
 	"mkdocs-material==9.7.6",
 	"mkdocs-git-revision-date-localized-plugin==1.5.2",
 	"mkdocs-git-authors-plugin==0.10.0",
-	"mkdocstrings[python]==1.0.4",
+	"mkdocstrings[python]==1.0.8",
 	"black==26.5.1",
 	"mkdocs-minify-plugin==0.8.0",
 	"mkdocs-gen-files==0.6.1",

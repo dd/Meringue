@@ -53,12 +53,7 @@ def _advisory_lock_args(lock_id: int | str, namespace_id: int | str | None) -> l
     if namespace_id is None:
         return [_int_lock_id(lock_id)]
 
-    namespace_arg = _int_namespace_id(namespace_id)
-    if namespace_arg is None:
-        msg = "namespace_id cannot be None when using two advisory lock arguments."
-        raise ValueError(msg)
-
-    return [namespace_arg, _int_lock_id(lock_id, namespace_id)]
+    return [_int_namespace_id(namespace_id), _int_lock_id(lock_id, namespace_id)]
 
 
 class PgAdvisoryLock:
