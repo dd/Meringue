@@ -3,6 +3,10 @@ name: Release Python Package
 on:
   push:
     branches: [master, next]
+    # The bot's release commit touches only these files: don't even start a run for it.
+    paths-ignore:
+      - meringue/__init__.py
+      - CHANGELOG.md
 
 concurrency:
   group: release-package-${{ github.ref }}

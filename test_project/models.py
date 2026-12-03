@@ -31,6 +31,10 @@ class TranslatedModel(models.Model):
         m_translate_fields = ["name"]
 
 
+class TranslatedChildModel(TranslatedModel):
+    description = models.CharField(max_length=32)
+
+
 def _test_getter(field_file):
     return "/test_url"
 
