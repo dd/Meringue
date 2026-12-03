@@ -3,6 +3,10 @@ name: Tests
 on:
   push:
     branches: [master]
+    # The bot's release commit touches only these files: don't even start a run for it.
+    paths-ignore:
+      - meringue/__init__.py
+      - CHANGELOG.md
   pull_request:
     branches: [master, next, dev]
   workflow_dispatch:
@@ -163,18 +167,15 @@ jobs:
       - name: Setup | Checkout Repository
         uses: actions/checkout@v5
 
-      - name: Action | Merge Artifacts
-        uses: actions/upload-artifact/merge@v6
-        with:
-          name: coverage-all
-          pattern: "coverage-*"
-          delete-merged: true
-
+      # Download every matrix coverage file straight into one folder.
+      # (A separate merge into "coverage-all" broke on re-runs: the
+      # "coverage-*" pattern also matched the old "coverage-all".)
       - name: Action | Download artifacts
         uses: actions/download-artifact@v7
         with:
-          name: coverage-all
+          pattern: "coverage-py*"
           path: coverage-all
+          merge-multiple: true
 
       - name: Setup | Combine coverage
         run: |
