@@ -223,6 +223,20 @@ class FooModel(models.Model):
         m_translate_fields = ["name", ]
 ```
 
+Django does not inherit `Meta` options, so child models (multi-table inheritance, including [django-polymorphic](https://django-polymorphic.readthedocs.io/) models) do not get `m_translate_fields` from their parent. Meringue handles this itself: if any of the model's parents has `m_translate_fields`, the child model is also registered in modeltranslation (with its own `m_translate_fields`, or with no fields of its own), so the parent's translated fields work on the child too. Parents are registered before their children, as modeltranslation requires:
+
+```py
+class BarModel(FooModel):
+    description = models.CharField(max_length=32)
+
+    # optional, only for the child's own fields
+    class Meta:
+        m_translate_fields = ["description", ]
+
+
+BarModel().name_en  # works
+```
+
 
 ## Upload handlers
 
