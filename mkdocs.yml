@@ -36,7 +36,7 @@ theme:
         icon: material/weather-sunny
         name: Switch to dark mode
   features:
-    - navigation.instant
+    # - navigation.instant  # breaks the i18n language switcher (keeps a stale link)
     - navigation.tracking
     - navigation.tabs
     - navigation.path
@@ -98,8 +98,43 @@ markdown_extensions:
   # # - markdown.extensions.smarty:
   # #     smart_quotes: false
 
+hooks:
+  - docs/hooks/i18n.py
+
 plugins:
   - search
+  - autorefs
+  - gen-files:
+      scripts:
+      - docs/gen_ref_pages.py
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: ru
+          name: Русский
+          build: !ENV [MERINGUE_MKDOCS_BUILD_TRANSLATIONS, true]
+          nav_translations:
+            Home: Главная
+            Usage: Использование
+            Configurations: Настройки
+            Core: Ядро
+            API: API
+            Protected: Защищённые файлы
+            Thumbnail: Миниатюры
+            Code Reference: Справочник по коду
+            Contributing: Участие в разработке
+            Introduction: Введение
+            Documentations: Документация
+            Examples: Примеры
+            Tests: Тесты
+            Changelog: История изменений
   - literate-nav:
       nav_file: SUMMARY.md
       implicit_index: true
@@ -120,10 +155,6 @@ plugins:
       exclude:
         - index.md
         - reference/*
-  - autorefs
-  - gen-files:
-      scripts:
-      - docs/gen_ref_pages.py
   - mkdocstrings:
       default_handler: python
       handlers:
@@ -163,13 +194,6 @@ plugins:
 extra:
   version:
     provider: mike
-  # alternate:
-  #   - name: English
-  #     link: /en/
-  #     lang: en
-  #   - name: Russian
-  #     link: /ru/
-  #     lang: ru
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/dd/Meringue

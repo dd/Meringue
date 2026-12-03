@@ -200,7 +200,7 @@ class FooModel(models.Model):
 
 Стандартные обработчики загрузки django оставаляют по возможности исходное названиие файла. Однако часто загружая файл на сервер, файл может называться как-то некрасиво (а иногда и неприлично), что бы избежать этой проблемы реализовано два следующих обработчика загрузок - [MemoryFileUploadHandler][meringue.core.upload_handlers.MemoryFileUploadHandler] и [TemporaryFileUploadHandler][meringue.core.upload_handlers.TemporaryFileUploadHandler]. Эти два загрузчика заменяют соответствующие загрузчики джанго но в процессе переименовывают загружаемый файл.
 
-Процесс переименования можно заменить указав свой метод для переименования в парамаетре [UPLOAD_RENAME_HANDLER][meringue.conf.default_settinngs.UPLOAD_RENAME_HANDLER].
+Процесс переименования можно заменить указав свой метод для переименования в парамаетре [UPLOAD_RENAME_HANDLER][meringue.conf.default_settings.UPLOAD_RENAME_HANDLER].
 
 Что бы их использовать укажи их в параметре [FILE_UPLOAD_HANDLERS](https://docs.djangoproject.com/en/4.2/ref/settings/#std-setting-FILE_UPLOAD_HANDLERS):
 
