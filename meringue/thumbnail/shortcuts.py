@@ -6,6 +6,7 @@ from typing import Any
 from meringue.conf import m_settings
 from meringue.thumbnail.dummy import get_dummy_image_url
 from meringue.thumbnail.generators import DefaultThumbnailer
+from meringue.thumbnail.generators import Thumbnailer
 from meringue.thumbnail.sources import ThumbnailSource
 from meringue.thumbnail.types import JobChainType
 
@@ -67,9 +68,11 @@ def get_thumbnail(
             return get_dummy_image_url(job_chain)
 
         return thumbnail.url
+
     except FileNotFoundError:
         logger.error("File `%s` not found.", source_name)
         return get_dummy_image_url(job_chain)
+
     except Exception:
         # one broken image must not break the whole page
         logger.exception("Failed to make a thumbnail for image `%s`", source_name)

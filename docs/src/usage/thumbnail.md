@@ -174,9 +174,12 @@ The returned thumbnail file name is based on the source image path and the job c
 		show_root_toc_entry: false
 		show_source: false
 
+The filter is applied to a model `FieldFile` (any storage, including S3) or to an absolute local path:
+
 ```html
 {% load m_thumbnails %}
 
+<img src="{{ product.image|thumbnail:'s:300x200,rm:cover,resize,crop' }}" />
 <img src="{{ image_path|thumbnail:'s:300x200,rm:cover,resize,crop' }}" />
 ```
 
@@ -253,6 +256,19 @@ The response will contain an array of objects with `srcset` and `type` fields:
 ## Storage
 
 Thumbnails are saved to a separate storage configured via [THUMBNAIL_DIR][meringue.conf.default_settings.THUMBNAIL_DIR] and [THUMBNAIL_URL][meringue.conf.default_settings.THUMBNAIL_URL]. The storage initialization can be customized through the [THUMBNAIL_STORAGE_GETTER][meringue.conf.default_settings.THUMBNAIL_STORAGE_GETTER] setting.
+
+If the default storage is a [django-storages](https://django-storages.readthedocs.io/) S3 storage (`S3Storage`, `S3Boto3Storage` or a subclass), thumbnails are saved to the same bucket in `<storage location>/m/thumbnail` (the subdirectory is `THUMBNAIL_DIR` relative to `MEDIA_ROOT`). `THUMBNAIL_URL` is not used: thumbnail URLs are built by the storage itself (`custom_domain`, signed URLs, etc.).
+
+```python
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {"bucket_name": "my-bucket", "location": "media"},
+    },
+    # ...
+}
+# thumbnails: s3://my-bucket/media/m/thumbnail/...
+```
 
 
 ### Remote source storages

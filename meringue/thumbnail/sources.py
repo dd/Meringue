@@ -19,6 +19,8 @@ from django.core.files.storage import Storage
 
 from PIL import Image
 
+from meringue.core.utils.storage import S3_STORAGE_MODULES  # noqa: F401 (re-export)
+from meringue.core.utils.storage import is_s3_storage_class
 from meringue.thumbnail.constants import FORMATS_BY_EXTENSIONS
 from meringue.thumbnail.exceptions import WrongFormatError
 
@@ -29,17 +31,6 @@ The attribute of a `FieldFile` where its
 
 One `FieldFile` is shared by all fields of a model instance during serialization, so all sizes and
 formats of one image reuse a single download and a single decode.
-"""
-
-S3_STORAGE_MODULES: Final[frozenset[str]] = frozenset(
-    {
-        "storages.backends.s3",
-        "storages.backends.s3boto3",
-    }
-)
-"""
-Modules of the django-storages S3 backends. The storage is checked by its class hierarchy, so
-django-storages is never imported by meringue itself.
 """
 
 S3_MISSING_KEY_CODES: Final[frozenset[str]] = frozenset({"NoSuchKey", "404"})
@@ -62,14 +53,6 @@ def get_client_error_code(error: BaseException) -> str | None:
         return None
 
     return response.get("Error", {}).get("Code")
-
-
-def is_s3_storage_class(storage_cls: type) -> bool:
-    """
-    Checks that the storage class is a django-storages S3 storage (or its subclass).
-    """
-
-    return any(cls.__module__ in S3_STORAGE_MODULES for cls in storage_cls.__mro__)
 
 
 def read_s3_file(storage: Storage, name: str) -> bytes:
