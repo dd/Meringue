@@ -105,6 +105,8 @@ jobs:
           fi
 
       - name: Action | Deploy
-        run: |
-          git checkout gh-pages
-          git push origin gh-pages
+        # `mike deploy` already committed to the local gh-pages branch, so we
+        # only push it. No checkout: for next/dev the working tree has an
+        # uncommitted CHANGELOG.md, and `git checkout gh-pages` refuses.
+        run: git push origin gh-pages
+
