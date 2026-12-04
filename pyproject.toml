@@ -174,6 +174,9 @@ dependencies = [
 	"djangorestframework==3.17.1",
 	"djangorestframework-simplejwt==5.5.1",
 	"django_hosts==7.0.0",
+	"django-storages==1.14.6",  # S3 thumbnail tests
+	"boto3==1.44.19",
+	"moto[s3]==5.2.6",
 ]
 [tool.hatch.envs.test.env-vars]
 DJANGO_SETTINGS_MODULE = "test_project.settings"
