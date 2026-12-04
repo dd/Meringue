@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
-from django.core.files.storage import InMemoryStorage
 from django.core.files.storage import Storage
 from django.db import models
 from django.db.models.fields.files import FieldFile
@@ -84,7 +83,7 @@ class TestThumbnailFilter:
     def test_field_file_is_passed_as_is(self, mock_get_thumbnail):
         """A `FieldFile` is not turned into a local path: it is read through its storage."""
 
-        field_file = FieldFile(None, models.ImageField(storage=InMemoryStorage()), "photo.png")
+        field_file = FieldFile(None, models.ImageField(storage=RemoteStorage()), "photo.png")
 
         thumbnail(field_file, "resize")
 
