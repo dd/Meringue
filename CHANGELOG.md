@@ -2,6 +2,28 @@
 
 
 
+<a name="1.8.0"></a>
+## 1.8.0 (2026-12-04)
+
+### Added
+
+- ✨ (core): Register translations for child models of translated models [[0bd8e69](https://github.com/dd/Meringue/commit/0bd8e690216deebdc5546dc753d708cda498d2b6)]
+
+### Changed
+
+- 🔧 (tests): Update tests migrations [[fce7bb1](https://github.com/dd/Meringue/commit/fce7bb11cbdc32f180247c056fe192ce90077204)]
+
+### Fixed
+
+- 💚 (CI/CD): Push gh-pages without checkout in docs deploy [[0b22bb7](https://github.com/dd/Meringue/commit/0b22bb738608a9e7e862168b38778643ce4d8c0e)]
+- 💚 (CI/CD): Don&#x27;t start workflows for release commits, fix Codecov re-runs [[dcc4c59](https://github.com/dd/Meringue/commit/dcc4c59d2d0bfb983949bec840cda97ac47b14fb)]
+
+### Miscellaneous
+
+-  Merge pull request [#29](https://github.com/dd/Meringue/issues/29) from dd/next [[f34d510](https://github.com/dd/Meringue/commit/f34d51070bd7ab3de33411e14f7350a3b6326f8e)]
+-  Merge pull request [#28](https://github.com/dd/Meringue/issues/28) from dd/feature/translate-inherited [[2143334](https://github.com/dd/Meringue/commit/214333428793a3f9f5ef6ca7f69f2f8590b4a0b3)]
+
+
 <a name="1.7.1"></a>
 ## 1.7.1 (2026-12-02)
 
