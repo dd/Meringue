@@ -14,6 +14,7 @@ from meringue.thumbnail import constants
 from meringue.thumbnail.exceptions import WrongActionOrPropertyError
 from meringue.thumbnail.exceptions import WrongFormatError
 from meringue.thumbnail.images import DefaultThumbnailImage
+from meringue.thumbnail.images import ThumbnailImage
 from meringue.thumbnail.sources import ThumbnailSource
 from meringue.thumbnail.storage import default_storage
 from meringue.thumbnail.types import JobChainType
@@ -114,7 +115,7 @@ class Thumbnailer:
 
         return image
 
-    def get_thumbnail(self, out_format: str, **kwargs) -> DefaultThumbnailImage:
+    def get_thumbnail(self, out_format: str, **kwargs) -> ThumbnailImage:
         """
         Generates and returns a preview image in the specified format.
 
@@ -146,4 +147,4 @@ class Thumbnailer:
         return thumbnail_image
 
 
-DefaultThumbnailer: Final = m_settings.THUMBNAIL_GENERATOR_CLASS
+DefaultThumbnailer: Final[type[Thumbnailer]] = m_settings.THUMBNAIL_GENERATOR_CLASS

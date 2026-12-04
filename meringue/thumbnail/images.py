@@ -292,4 +292,4 @@ class ThumbnailImage:
     _save.alters_data = True
 
 
-DefaultThumbnailImage: Final = m_settings.THUMBNAIL_IMAGE_CLASS
+DefaultThumbnailImage: Final[type[ThumbnailImage]] = m_settings.THUMBNAIL_IMAGE_CLASS
