@@ -295,8 +295,15 @@
   
     
     
+      
+  
+  
+  
+  
+    
+    
       <li class="md-tabs__item">
-        <a href="../../reference/meringue/conf/__init__/" class="md-tabs__link">
+        <a href="../../reference/meringue/thumbnail/templatetags/__init__/" class="md-tabs__link">
           
   
   
@@ -304,6 +311,9 @@
 
         </a>
       </li>
+    
+  
+
     
   
 
@@ -682,6 +692,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#s3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        S3
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#protectedfilefield-and-protectedimagefield" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -770,7 +791,11 @@
   
   
   
-    <a href="../../reference/meringue/conf/__init__/" class="md-nav__link">
+    
+  
+  
+  
+    <a href="../../reference/meringue/thumbnail/templatetags/__init__/" class="md-nav__link">
       
   
   
@@ -789,6 +814,8 @@
         <span class="md-nav__icon md-icon"></span>
       
     </a>
+  
+
   
 
   
@@ -921,6 +948,17 @@
     <span class="md-ellipsis">
       
         Nginx
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#s3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        S3
       
     </span>
   </a>
@@ -1071,6 +1109,28 @@
 <a id="__codelineno-2-7" name="__codelineno-2-7"></a><a href="#__codelineno-2-7"><span class="linenos" data-linenos="7 "></span></a>    ...
 <a id="__codelineno-2-8" name="__codelineno-2-8"></a><a href="#__codelineno-2-8"><span class="linenos" data-linenos="8 "></span></a>}
 </code></pre></div>
+<h3 id="s3">S3<a class="headerlink" href="#s3" title="Permanent link">¤</a></h3>
+<p>Files in remote storages (for example, <a href="https://django-storages.readthedocs.io/">django-storages</a> S3) are supported. When <a class="autorefs autorefs-internal" title="PROTECTED_SERVE_WITH_NGINX
+
+
+  
+      module-attribute
+  " href="../../reference/meringue/conf/default_settings/#meringue.conf.default_settings.PROTECTED_SERVE_WITH_NGINX">PROTECTED_SERVE_WITH_NGINX</a> is off, the view, after checking access:</p>
+<ul>
+<li>for an S3 storage with signed URLs (<code>querystring_auth = True</code>, the django-storages default) — redirects to a temporary signed URL of the file, so the file is downloaded from S3 directly. The URL makes S3 return the same <code>Content-Disposition</code> and <code>Content-Type</code> as the view;</li>
+<li>for any other storage (including S3 with <code>querystring_auth = False</code>, where the URL would be public and permanent) — reads the file through the storage and serves it with Django.</li>
+</ul>
+<p>Keep the bucket (or at least the <code>protected</code> folder) private, otherwise the files are available without the view.</p>
+<div class="admonition warning">
+<p class="admonition-title">S3 protection works differently</p>
+<p>With local files and nginx, every download goes through the access check. With S3 the access is checked only when the signed URL is made: until the URL expires, anyone who has it can download the file (for example, if the user shares the link). Set a short lifetime for signed URLs, e.g. <code>AWS_QUERYSTRING_EXPIRE = 60</code> (django-storages default is one hour): the URL is opened right after the redirect anyway.</p>
+<p><a class="autorefs autorefs-internal" title="PROTECTED_SERVE_WITH_NGINX
+
+
+  
+      module-attribute
+  " href="../../reference/meringue/conf/default_settings/#meringue.conf.default_settings.PROTECTED_SERVE_WITH_NGINX">PROTECTED_SERVE_WITH_NGINX</a> does not work with S3 out of the box: an nginx <code>internal</code> location serves local files only. To use it, configure an internal nginx location that proxies to the bucket (<code>proxy_pass</code>) and give nginx access to the bucket. Usually it is simpler to turn the option off for S3 and use signed URLs.</p>
+</div>
 <h3 id="protectedfilefield-and-protectedimagefield">ProtectedFileField and ProtectedImageField<a class="headerlink" href="#protectedfilefield-and-protectedimagefield" title="Permanent link">¤</a></h3>
 <p>To generate protected files, there are two fields available for the model - <a class="autorefs autorefs-internal" title="ProtectedFileField" href="../../reference/meringue/protected/fields/#meringue.protected.fields.ProtectedFileField">ProtectedFileField</a> and <a class="autorefs autorefs-internal" title="ProtectedImageField" href="../../reference/meringue/protected/fields/#meringue.protected.fields.ProtectedImageField">ProtectedImageField</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1"></a><a href="#__codelineno-3-1"><span class="linenos" data-linenos="1 "></span></a><span class="k">class</span><span class="w"> </span><span class="nc">Foo</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
@@ -1116,7 +1176,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-custom" title="April 4, 2024 00:33:50 UTC">2024-04-04 00:33:50+0000</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-custom" title="December 4, 2026 23:32:59 UTC">2026-12-04 23:32:59+0000</span>
   </span>
 
     
