@@ -2,6 +2,31 @@
 
 
 
+<a name="1.8.1"></a>
+## 1.8.1 (2026-12-05)
+
+### Added
+
+- ✅ (thumbnail): Add S3 storage tests with moto [[7624c84](https://github.com/dd/Meringue/commit/7624c848587573a0b0b3fdd650c01f15ae1e0d76)]
+
+### Changed
+
+- ♻️ (core): Move S3 storage check to core utils [[70b2e5a](https://github.com/dd/Meringue/commit/70b2e5accf11119b2813005b48d38fa5118922bc)]
+
+### Fixed
+
+- 💚 (thumbnail): Fix templatetags test on Django &lt; 4.2 [[b4a134a](https://github.com/dd/Meringue/commit/b4a134a4e0e2948fdfea3da3effed9d25b37fa25)]
+- 🐛 (protected): Support S3 storages in protected file view [[ce00d9b](https://github.com/dd/Meringue/commit/ce00d9b235e063fd17edaba62d8065ad24bc4ba8)]
+- 🐛 (thumbnail): Support FieldFile in thumbnail template filter [[50c890e](https://github.com/dd/Meringue/commit/50c890e3e63ea7f127eaf579e309ebdb01620493)]
+
+### Miscellaneous
+
+-  Merge pull request [#31](https://github.com/dd/Meringue/issues/31) from dd/next [[858841e](https://github.com/dd/Meringue/commit/858841e3122badef0c2d95e0a923001dbab99559)]
+-  Merge pull request [#30](https://github.com/dd/Meringue/issues/30) from dd/dev [[40685c8](https://github.com/dd/Meringue/commit/40685c8317dd031441dee528d521472ab1d2ce25)]
+- 📝 (docs): Describe S3 support for thumbnail filter and storage [[2895c4e](https://github.com/dd/Meringue/commit/2895c4e099f88209c520107a88ca3250bede623f)]
+- 🏷️ (thumbnail): Add types for default thumbnailer and image classes [[c77a476](https://github.com/dd/Meringue/commit/c77a4766a2e9c7e03d85857c23c52db05d8a46d0)]
+
+
 <a name="1.8.0"></a>
 ## 1.8.0 (2026-12-04)
 
