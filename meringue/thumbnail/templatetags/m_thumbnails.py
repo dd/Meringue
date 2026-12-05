@@ -11,7 +11,8 @@ register = Library()
 @register.filter
 def thumbnail(filename, args=""):
     """
-    Image processing filter. Applied to an image file path; expects comma-separated
+    Image processing filter. Applied to an image: an absolute local file path or a model
+    `FieldFile` (any storage, e.g. S3). Expects comma-separated
     processing parameters as arguments. Actions are executed in the order they are specified.
 
     For example:
@@ -36,4 +37,7 @@ def thumbnail(filename, args=""):
     """
 
     job_chain = args.split(",")
-    return get_thumbnail(file_path=Path(filename), job_chain=job_chain)
+    # A `FieldFile` is passed as is, so its file is read through its storage (S3 has no local
+    # paths). Only strings are local paths.
+    source = Path(filename) if isinstance(filename, str) else filename
+    return get_thumbnail(file_path=source, job_chain=job_chain)

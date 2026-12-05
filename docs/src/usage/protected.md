@@ -52,6 +52,20 @@ server {
 ```
 
 
+### S3
+
+Files in remote storages (for example, [django-storages](https://django-storages.readthedocs.io/) S3) are supported. When [PROTECTED_SERVE_WITH_NGINX][meringue.conf.default_settings.PROTECTED_SERVE_WITH_NGINX] is off, the view, after checking access:
+
+* for an S3 storage with signed URLs (`querystring_auth = True`, the django-storages default) — redirects to a temporary signed URL of the file, so the file is downloaded from S3 directly. The URL makes S3 return the same `Content-Disposition` and `Content-Type` as the view;
+* for any other storage (including S3 with `querystring_auth = False`, where the URL would be public and permanent) — reads the file through the storage and serves it with Django.
+
+Keep the bucket (or at least the `protected` folder) private, otherwise the files are available without the view.
+
+!!! warning "S3 protection works differently"
+    With local files and nginx, every download goes through the access check. With S3 the access is checked only when the signed URL is made: until the URL expires, anyone who has it can download the file (for example, if the user shares the link). Set a short lifetime for signed URLs, e.g. `AWS_QUERYSTRING_EXPIRE = 60` (django-storages default is one hour): the URL is opened right after the redirect anyway.
+
+    [PROTECTED_SERVE_WITH_NGINX][meringue.conf.default_settings.PROTECTED_SERVE_WITH_NGINX] does not work with S3 out of the box: an nginx `internal` location serves local files only. To use it, configure an internal nginx location that proxies to the bucket (`proxy_pass`) and give nginx access to the bucket. Usually it is simpler to turn the option off for S3 and use signed URLs.
+
 ### ProtectedFileField and ProtectedImageField
 
 To generate protected files, there are two fields available for the model - [ProtectedFileField][meringue.protected.fields.ProtectedFileField] and [ProtectedImageField][meringue.protected.fields.ProtectedImageField].
